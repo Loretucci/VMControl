@@ -296,6 +296,13 @@ def main():
                         # three target points and their virtual connections.
                         with v.lock():
                             v.user_scn.ngeom = 0
+                            # Highlight the current TCP with a yellow sphere.
+                            draw_sphere(
+                                v.user_scn,
+                                data.site_xpos[tcp_id],
+                                radius=0.015,
+                                rgba=[1.0, 0.85, 0.0, 1.0],
+                            )
                             for source_id, target in (
                                 (top_spring_id, target_top_spring),
                                 (left_grip_id, target_left),
