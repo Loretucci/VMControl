@@ -1,0 +1,22 @@
+<mujoco model="fr3 with simulated masses">
+  <include file="scene.xml"/>
+
+  <worldbody>
+    <!-- Dynamic Simulated Mass 1: Free-floating / rolling sphere -->
+    <body name="dynamic_sphere" pos="0.45 0.0 0.50">
+      <freejoint name="sphere_freejoint"/>
+      <geom type="sphere" size="0.04" mass="0.5" rgba="0.95 0.45 0.15 0.9" contype="1" conaffinity="1"/>
+    </body>
+
+    <!-- Dynamic Simulated Mass 2: Continuously swinging physical pendulum -->
+    <body name="pendulum_mount" pos="0.45 0.25 0.70">
+      <geom type="sphere" size="0.015" rgba="0.3 0.3 0.3 1" contype="0" conaffinity="0"/>
+      <body name="pendulum_bob" pos="0 0 -0.22">
+        <joint name="pendulum_joint" type="hinge" axis="0 1 0" damping="0.02"/>
+        <geom type="capsule" fromto="0 0 0.22 0 0 0" size="0.006" rgba="0.6 0.6 0.6 1" contype="0" conaffinity="0"/>
+        <geom type="sphere" size="0.035" mass="0.8" rgba="0.2 0.75 0.4 0.9" contype="1" conaffinity="1"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
+

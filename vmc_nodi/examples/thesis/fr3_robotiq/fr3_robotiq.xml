@@ -1,0 +1,292 @@
+<mujoco model="fr3_robotiq_2f_140">
+  <!-- ===================================================================== -->
+  <!-- FR3 (Menagerie) + Robotiq 2F-140 - commenti aggiunti il 29/10/2026 -->
+  <!-- ATTENZIONE: file GENERATO da build_fr3_robotiq.py (che usa robotiq_2f_140/robotiq_2f_140.xml, -->
+  <!-- generato a sua volta da robotiq_2f_140/build_mjcf.py). Rilanciando gli script i commenti spariscono. -->
+  <!-- Dimensioni: nq = nv = 13 (7 braccio + 6 giunti del gripper), nu = 7 (solo braccio). -->
+  <!-- Gradi di liberta' reali del gripper: 1 (6 giunti - 2x2 chiusure quadrilatero - 1 accoppiamento dx/sx). -->
+  <!-- Nel VMC: Jacobiano J[:, :7], qpos/qvel/qfrc_bias[:7], coppie solo in [:7]. -->
+  <!-- ===================================================================== -->
+  <compiler angle="radian"/>
+
+  <option integrator="implicitfast"/>
+
+  <size nkey="1"/>
+
+  <default>
+    <default class="fr3">
+      <joint armature="0.195" damping="0.21" frictionloss="1.137"/>
+      <site size="0.001 0.005 0.005" group="4" rgba="0.5 0.5 0.5 0.3"/>
+      <general biastype="affine" biasprm="0 -1"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom type="mesh" group="3"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="black" rgba="0.2 0.2 0.2 1"/>
+    <material name="white"/>
+    <material name="red" rgba="1 0.072272 0.039546 1"/>
+    <material name="gray" rgba="0.863156 0.863156 0.863157 1"/>
+    <material name="button_green" rgba="0.102241 0.571125 0.102242 1"/>
+    <material name="button_red" rgba="0.520996 0.008023 0.013702 1"/>
+    <material name="button_blue" rgba="0.024157 0.445201 0.737911 1"/>
+    <mesh name="link0_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_0.obj"/>
+    <mesh name="link0_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_1.obj"/>
+    <mesh name="link0_2" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_2.obj"/>
+    <mesh name="link0_3" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_3.obj"/>
+    <mesh name="link0_4" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_4.obj"/>
+    <mesh name="link0_5" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_5.obj"/>
+    <mesh name="link0_6" file="../../../../mujoco_menagerie/franka_fr3/assets/link0_6.obj"/>
+    <mesh name="link1" file="../../../../mujoco_menagerie/franka_fr3/assets/link1.obj"/>
+    <mesh name="link2" file="../../../../mujoco_menagerie/franka_fr3/assets/link2.obj"/>
+    <mesh name="link3_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link3_0.obj"/>
+    <mesh name="link3_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link3_1.obj"/>
+    <mesh name="link4_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link4_0.obj"/>
+    <mesh name="link4_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link4_1.obj"/>
+    <mesh name="link5_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link5_0.obj"/>
+    <mesh name="link5_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link5_1.obj"/>
+    <mesh name="link5_2" file="../../../../mujoco_menagerie/franka_fr3/assets/link5_2.obj"/>
+    <mesh name="link6_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_0.obj"/>
+    <mesh name="link6_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_1.obj"/>
+    <mesh name="link6_2" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_2.obj"/>
+    <mesh name="link6_3" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_3.obj"/>
+    <mesh name="link6_4" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_4.obj"/>
+    <mesh name="link6_5" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_5.obj"/>
+    <mesh name="link6_6" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_6.obj"/>
+    <mesh name="link6_7" file="../../../../mujoco_menagerie/franka_fr3/assets/link6_7.obj"/>
+    <mesh name="link7_0" file="../../../../mujoco_menagerie/franka_fr3/assets/link7_0.obj"/>
+    <mesh name="link7_1" file="../../../../mujoco_menagerie/franka_fr3/assets/link7_1.obj"/>
+    <mesh name="link7_2" file="../../../../mujoco_menagerie/franka_fr3/assets/link7_2.obj"/>
+    <mesh name="link7_3" file="../../../../mujoco_menagerie/franka_fr3/assets/link7_3.obj"/>
+    <mesh name="link0_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link0.stl"/>
+    <mesh name="link1_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link1.stl"/>
+    <mesh name="link2_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link2.stl"/>
+    <mesh name="link3_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link3.stl"/>
+    <mesh name="link4_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link4.stl"/>
+    <mesh name="link5_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link5.stl"/>
+    <mesh name="link6_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link6.stl"/>
+    <mesh name="link7_coll" file="../../../../mujoco_menagerie/franka_fr3/assets/link7.stl"/>
+    <mesh name="robotiq_2f_140_base_link" file="robotiq_2f_140/meshes/visual/2f_140/robotiq_2f_140_base_link.stl"/>
+    <mesh name="robotiq_2f_140_base_link_collision" file="robotiq_2f_140/meshes/collision/2f_140/robotiq_2f_140_base_link_collision.stl"/>
+    <mesh name="robotiq_2f_140_outer_knuckle" file="robotiq_2f_140/meshes/visual/2f_140/robotiq_2f_140_outer_knuckle.stl"/>
+    <mesh name="robotiq_2f_140_outer_knuckle_collision" file="robotiq_2f_140/meshes/collision/2f_140/robotiq_2f_140_outer_knuckle_collision.stl"/>
+    <mesh name="robotiq_2f_140_outer_finger" file="robotiq_2f_140/meshes/visual/2f_140/robotiq_2f_140_outer_finger.stl"/>
+    <mesh name="robotiq_2f_140_outer_finger_collision" file="robotiq_2f_140/meshes/collision/2f_140/robotiq_2f_140_outer_finger_collision.stl"/>
+    <mesh name="robotiq_2f_140_inner_finger" file="robotiq_2f_140/meshes/visual/2f_140/robotiq_2f_140_inner_finger.stl"/>
+    <mesh name="robotiq_2f_140_inner_finger_collision" file="robotiq_2f_140/meshes/collision/2f_140/robotiq_2f_140_inner_finger_collision.stl"/>
+    <mesh name="robotiq_2f_140_inner_knuckle" file="robotiq_2f_140/meshes/visual/2f_140/robotiq_2f_140_inner_knuckle.stl"/>
+    <mesh name="robotiq_2f_140_inner_knuckle_collision" file="robotiq_2f_140/meshes/collision/2f_140/robotiq_2f_140_inner_knuckle_collision.stl"/>
+  </asset>
+
+  <worldbody>
+    <body name="base" childclass="fr3">
+      <body name="fr3_link0">
+        <geom class="visual" material="black" mesh="link0_0"/>
+        <geom class="visual" material="white" mesh="link0_1"/>
+        <geom class="visual" material="white" mesh="link0_2"/>
+        <geom class="visual" material="white" mesh="link0_3"/>
+        <geom class="visual" material="white" mesh="link0_4"/>
+        <geom class="visual" material="red" mesh="link0_5"/>
+        <geom class="visual" material="black" mesh="link0_6"/>
+        <geom name="fr3_link0_collision" class="collision" mesh="link0_coll"/>
+        <body name="fr3_link1" pos="0 0 0.333">
+          <inertial pos="4.128e-07 -0.0181251 -0.0386036" quat="0.998098 -0.0605364 0.00380499 0.0110109" mass="2.92747" diaginertia="0.0239286 0.0227246 0.00610634"/>
+          <joint name="fr3_joint1" range="-2.9007 2.9007" actuatorfrcrange="-87 87"/>
+          <geom name="fr3_link1_collision" class="collision" mesh="link1_coll"/>
+          <geom class="visual" material="white" mesh="link1"/>
+          <body name="fr3_link2" quat="0.707107 -0.707107 0 0">
+            <inertial pos="0.00318289 -0.0743222 0.00881461" quat="0.502599 0.584437 -0.465998 0.434366" mass="2.93554" diaginertia="0.0629567 0.0411924 0.0246371"/>
+            <joint name="fr3_joint2" range="-1.8361 1.8361" actuatorfrcrange="-87 87"/>
+            <geom class="visual" material="white" mesh="link2"/>
+            <geom name="fr3_link2_collision" class="collision" mesh="link2_coll"/>
+            <body name="fr3_link3" pos="0 -0.316 0" quat="0.707107 0.707107 0 0">
+              <inertial pos="0.0407016 -0.00482006 -0.0289731" quat="0.921025 -0.244161 0.155272 0.260745" mass="2.2449" diaginertia="0.0267409 0.0189869 0.0171587"/>
+              <joint name="fr3_joint3" range="-2.9007 2.9007" actuatorfrcrange="-87 87"/>
+              <geom class="visual" material="white" mesh="link3_0"/>
+              <geom class="visual" material="black" mesh="link3_1"/>
+              <geom name="fr3_link3_collision" class="collision" mesh="link3_coll"/>
+              <body name="fr3_link4" pos="0.0825 0 0" quat="0.707107 0.707107 0 0">
+                <inertial pos="-0.0459101 0.0630493 -0.00851879" quat="0.438018 0.803311 0.00937812 0.403414" mass="2.6156" diaginertia="0.05139 0.0372717 0.0160047"/>
+                <joint name="fr3_joint4" range="-3.077 -0.1169" actuatorfrcrange="-87 87"/>
+                <geom class="visual" material="white" mesh="link4_0"/>
+                <geom class="visual" material="black" mesh="link4_1"/>
+                <geom name="fr3_link4_collision" class="collision" mesh="link4_coll"/>
+                <body name="fr3_link5" pos="-0.0825 0.384 0" quat="0.707107 -0.707107 0 0">
+                  <inertial pos="-0.00160396 0.0292536 -0.0972966" quat="0.919031 0.125604 0.0751531 -0.366003" mass="2.32712" diaginertia="0.0579335 0.0449144 0.0130634"/>
+                  <joint name="fr3_joint5" range="-2.8763 2.8763" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.763"/>
+                  <geom class="visual" material="white" mesh="link5_0"/>
+                  <geom class="visual" material="white" mesh="link5_1"/>
+                  <geom class="visual" material="black" mesh="link5_2"/>
+                  <geom name="fr3_link5_collision" class="collision" mesh="link5_coll"/>
+                  <body name="fr3_link6" quat="0.707107 0.707107 0 0">
+                    <inertial pos="0.0597131 -0.0410295 -0.0101693" quat="0.621301 0.552665 0.510011 0.220081" mass="1.81704" diaginertia="0.0175039 0.0161123 0.00193529"/>
+                    <joint name="fr3_joint6" range="0.4398 4.6216" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.44"/>
+                    <geom class="visual" material="button_green" mesh="link6_0"/>
+                    <geom class="visual" material="white" mesh="link6_1"/>
+                    <geom class="visual" material="white" mesh="link6_2"/>
+                    <geom class="visual" material="gray" mesh="link6_3"/>
+                    <geom class="visual" material="button_red" mesh="link6_4"/>
+                    <geom class="visual" material="white" mesh="link6_5"/>
+                    <geom class="visual" material="black" mesh="link6_6"/>
+                    <geom class="visual" material="button_blue" mesh="link6_7"/>
+                    <geom name="fr3_link6_collision" class="collision" mesh="link6_coll"/>
+                    <body name="fr3_link7" pos="0.088 0 0" quat="0.707107 0.707107 0 0">
+                      <inertial pos="0.00452258 0.00862619 -0.0161633" quat="0.727579 0.0978688 -0.24906 0.63168" mass="0.627143" diaginertia="0.000223836 0.000223642 5.64132e-07"/>
+                      <joint name="fr3_joint7" range="-3.0508 3.0508" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.248"/>
+                      <geom class="visual" material="black" mesh="link7_0"/>
+                      <geom class="visual" material="white" mesh="link7_1"/>
+                      <geom class="visual" material="white" mesh="link7_2"/>
+                      <geom class="visual" material="black" mesh="link7_3"/>
+                      <geom name="fr3_link7_collision" class="collision" mesh="link7_coll"/>
+                      <!-- MONTAGGIO GRIPPER sulla flangia: z = 0.107 m da fr3_link7 (= fr3_link8 dell'URDF del lab), + adattatore 0.032. -->
+                      <!-- [NEW 30/10/2026] MOUNT_YAW = +90 deg: checked in the lab against the real gripper (+45 and -45 were wrong). Use H3 with --tool-yaw 90. -->
+                      <!-- Rotazione attorno a z: MOUNT_YAW = +90 gradi (+ i 90 interni di robotiq_base_link) -> -->
+                      <!-- le dita chiudono lungo la diagonale di link7, come la Franka Hand. Da verificare sulla pinza reale. -->
+                      <!-- [NEW 18/11/2026] MOUNT_OFFSET = 0.032: adapter flange -> gripper. Value = Desk TCP (0.244) - model -->
+                      <!-- fingertips without adapter (0.212): works in the lab; to be measured when precision matters -->
+                      <!-- (the lab URDF says 17 mm). Visual only: no contacts, no mass (gripper mass already = Desk). -->
+                      <geom name="robotiq_adapter" type="cylinder" pos="0 0 0.123" size="0.0375 0.016" contype="0" conaffinity="0" group="1" density="0" rgba="0.6 0.6 0.6 1"/>
+                      <site name="attachment_site" quat="0.707107 0 0 0.707107" pos="0 0 0.139"/>
+                      <!-- robotiq_base_link: corpo senza geometrie, ruotato di +90 gradi in z (come nell'URDF Robotiq). -->
+                      <body name="robotiq_base_link" pos="0 0 0.139" quat="0 0 0 1">
+                        <!-- TCP: centro dei pad a gripper chiuso (finger_joint = 0.7), 200.7 mm dalla base del gripper. -->
+                        <!-- Flangia -> TCP nel modello: 200.7 mm (+ adattatore). In Desk: 244 mm (probabilmente sulle punte delle dita). -->
+                        <!-- Assi del sito: z = avvicinamento, x = direzione di chiusura. Usarlo per il Jacobiano del VMC. -->
+                        <site name="tcp" quat="0.707107 0 0 -0.707107" group="4" pos="0 0 0.2007" rgba="1 0 0 1"/>
+                        <!-- Base del gripper. Massa portata a 0.856 kg (URDF: 0.227) perche' il gripper intero pesi 1.025 kg -->
+                        <!-- come in Desk; inerzia scalata dello stesso fattore, centro di massa invariato. -->
+                        <body name="robotiq_140_base_link">
+                          <inertial pos="8.625e-08 -4.6583e-06 0.03145" quat="1 -0.000395062 2.22552e-06 -9.76136e-06" mass="0.856171" diaginertia="0.000756124 0.000673991 0.000509424"/>
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_base_link"/>
+                          <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_base_link_collision"/>
+                          <!-- DITO SINISTRO - quadrilatero: outer_knuckle (giunto motore finger_joint) -> outer_finger -> inner_finger, chiuso da inner_knuckle. -->
+                          <body name="left_outer_knuckle" pos="0 -0.030601 0.054905" quat="0.410405 0.911903 0 0">
+                            <inertial pos="-0.0002 0.0199436 0.0292245" quat="0.946779 -0.321883 0 0" mass="0.00853198" diaginertia="2.89328e-06 2.80407e-06 2.82183e-07"/>
+                            <!-- GIUNTO MOTORE (l'unico motore reale): 0 = aperto (pad a ~136 mm tra i centri), 0.7 = chiuso (pad a contatto). -->
+                            <joint name="finger_joint" range="0 0.7" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="-1 0 0"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.792157 0.819608 0.933333 1" density="0" mesh="robotiq_2f_140_outer_knuckle"/>
+                            <geom type="mesh" rgba="0.792157 0.819608 0.933333 1" mesh="robotiq_2f_140_outer_knuckle_collision"/>
+                            <body name="left_outer_finger" pos="0 0.01822 0.0260018">
+                              <inertial pos="0.000301159 0.0373908 -0.0208027" quat="0.624414 0.331898 -0.331814 0.62438" mass="0.0226142" diaginertia="1.62305e-05 1.52518e-05 1.59598e-06"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_outer_finger"/>
+                              <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_outer_finger_collision"/>
+                              <body name="left_inner_finger" pos="0 0.0817554 -0.0282203" quat="0.935013 -0.354613 0 0">
+                                <inertial pos="0.0003 0.0160078 -0.0136946" quat="0.822483 0.56879 0 0" mass="0.0104003" diaginertia="2.71909e-06 2.55768e-06 5.14574e-07"/>
+                                <joint name="left_inner_finger_joint" range="-0.8757 0.8757" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="1 0 0"/>
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_inner_finger"/>
+                                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_inner_finger_collision"/>
+                                <body name="left_inner_finger_pad" pos="0 0.0457554 -0.0272203">
+                                  <geom size="0.0135 0.0325 0.00375" type="box" contype="0" conaffinity="0" group="1" rgba="0.9 0.9 0.9 1" density="0"/>
+                                  <geom size="0.015 0.035 0.00375" type="box" rgba="0.9 0.9 0.9 1"/>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                          <body name="left_inner_knuckle" pos="0 -0.0127 0.06142" quat="0.410405 0.911903 0 0">
+                            <inertial pos="0.000123012 0.0507851 0.00103969" quat="0.497203 0.502496 -0.507943 0.492221" mass="0.0271177" diaginertia="2.83809e-05 2.61936e-05 2.81319e-06"/>
+                            <joint name="left_inner_knuckle_joint" range="-0.8757 0.8757" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="1 0 0"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_inner_knuckle"/>
+                            <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_inner_knuckle_collision"/>
+                          </body>
+                          <!-- DITO DESTRO - stessa struttura; right_outer_knuckle_joint = -finger_joint (vincolo right_mimic). -->
+                          <body name="right_outer_knuckle" pos="0 0.030601 0.054905" quat="0 0 0.911903 0.410405">
+                            <inertial pos="-0.0002 0.0199436 0.0292245" quat="0.946779 -0.321883 0 0" mass="0.00853198" diaginertia="2.89328e-06 2.80407e-06 2.82183e-07"/>
+                            <joint name="right_outer_knuckle_joint" range="-0.725 0.725" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="1 0 0"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.792157 0.819608 0.933333 1" density="0" mesh="robotiq_2f_140_outer_knuckle"/>
+                            <geom type="mesh" rgba="0.792157 0.819608 0.933333 1" mesh="robotiq_2f_140_outer_knuckle_collision"/>
+                            <body name="right_outer_finger" pos="0 0.01822 0.0260018">
+                              <inertial pos="0.000301159 0.0373908 -0.0208027" quat="0.624414 0.331898 -0.331814 0.62438" mass="0.0226142" diaginertia="1.62305e-05 1.52518e-05 1.59598e-06"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_outer_finger"/>
+                              <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_outer_finger_collision"/>
+                              <body name="right_inner_finger" pos="0 0.0817554 -0.0282203" quat="0.935013 -0.354613 0 0">
+                                <inertial pos="0.0003 0.0160078 -0.0136946" quat="0.822483 0.56879 0 0" mass="0.0104003" diaginertia="2.71909e-06 2.55768e-06 5.14574e-07"/>
+                                <joint name="right_inner_finger_joint" range="-0.8757 0.8757" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="1 0 0"/>
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_inner_finger"/>
+                                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_inner_finger_collision"/>
+                                <body name="right_inner_finger_pad" pos="0 0.0457554 -0.0272203">
+                                  <geom size="0.0135 0.0325 0.00375" type="box" contype="0" conaffinity="0" group="1" rgba="0.9 0.9 0.9 1" density="0"/>
+                                  <geom size="0.015 0.035 0.00375" type="box" rgba="0.9 0.9 0.9 1"/>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                          <body name="right_inner_knuckle" pos="0 0.0127 0.06142" quat="0 0 -0.911903 -0.410405">
+                            <inertial pos="0.000123012 0.0507851 0.00103969" quat="0.497203 0.502496 -0.507943 0.492221" mass="0.0271177" diaginertia="2.83809e-05 2.61936e-05 2.81319e-06"/>
+                            <joint name="right_inner_knuckle_joint" range="-0.8757 0.8757" actuatorfrcrange="-1000 1000" armature="0.001" damping="0.1" axis="1 0 0"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="robotiq_2f_140_inner_knuckle"/>
+                            <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="robotiq_2f_140_inner_knuckle_collision"/>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Contatti esclusi tra corpi adiacenti del gripper (e con link7): senza, le maglie partono compenetrate. -->
+  <contact>
+    <exclude body1="fr3_link0" body2="fr3_link1"/>
+    <exclude body1="fr3_link7" body2="robotiq_140_base_link"/>
+    <exclude body1="robotiq_140_base_link" body2="left_outer_knuckle"/>
+    <exclude body1="robotiq_140_base_link" body2="left_outer_finger"/>
+    <exclude body1="robotiq_140_base_link" body2="left_inner_finger"/>
+    <exclude body1="robotiq_140_base_link" body2="left_inner_knuckle"/>
+    <exclude body1="robotiq_140_base_link" body2="right_outer_knuckle"/>
+    <exclude body1="robotiq_140_base_link" body2="right_outer_finger"/>
+    <exclude body1="robotiq_140_base_link" body2="right_inner_finger"/>
+    <exclude body1="robotiq_140_base_link" body2="right_inner_knuckle"/>
+    <exclude body1="left_outer_knuckle" body2="left_outer_finger"/>
+    <exclude body1="left_outer_knuckle" body2="left_inner_finger"/>
+    <exclude body1="left_outer_knuckle" body2="left_inner_knuckle"/>
+    <exclude body1="left_outer_finger" body2="left_inner_finger"/>
+    <exclude body1="left_outer_finger" body2="left_inner_knuckle"/>
+    <exclude body1="left_inner_finger" body2="left_inner_knuckle"/>
+    <exclude body1="right_outer_knuckle" body2="right_outer_finger"/>
+    <exclude body1="right_outer_knuckle" body2="right_inner_finger"/>
+    <exclude body1="right_outer_knuckle" body2="right_inner_knuckle"/>
+    <exclude body1="right_outer_finger" body2="right_inner_finger"/>
+    <exclude body1="right_outer_finger" body2="right_inner_knuckle"/>
+    <exclude body1="right_inner_finger" body2="right_inner_knuckle"/>
+  </contact>
+
+  <!-- VINCOLI DEL GRIPPER -->
+  <!-- left_loop / right_loop: chiudono i quadrilateri (sostituiscono i <mimic> dell'URDF, ignorati da MuJoCo). -->
+  <!-- right_mimic: dito destro = - dito sinistro. -->
+  <!-- gripper_position: impone finger_joint = polycoef[0]; si comanda a runtime con model.eq_data[id, 0] = q (0..0.7). -->
+  <!--   ATTENZIONE: e' un vincolo SENZA limite di forza -> in presa espelle l'oggetto. -->
+  <!--   Da sostituire con un attuatore <position> su finger_joint con forcerange (diventera' ctrl[7]). -->
+  <equality>
+    <connect name="left_loop" body1="left_inner_knuckle" body2="left_inner_finger" anchor="0 0.0999754 -0.00221853" solref="0.005"/>
+    <connect name="right_loop" body1="right_inner_knuckle" body2="right_inner_finger" anchor="0 0.0999754 -0.00221853" solref="0.005"/>
+    <joint name="right_mimic" joint1="right_outer_knuckle_joint" joint2="finger_joint" polycoef="0 -1 0 0 0" solref="0.005"/>
+    <joint name="gripper_position" joint1="finger_joint" polycoef="0 0 0 0 0" solimp="0.99 0.999"/>
+  </equality>
+
+  <!-- ATTUATORI: solo i 7 del braccio (Menagerie, servo di posizione: gainprm=kp, biasprm=0,-kp,-kv) -> ctrl[0:7]. -->
+  <!-- Il gripper per ora NON ha attuatore (vedi gripper_position sopra). -->
+  <actuator>
+    <general name="fr3_joint1" class="fr3" joint="fr3_joint1" ctrlrange="-2.9007 2.9007" gainprm="4500" biasprm="0 -4500 -450"/>
+    <general name="fr3_joint2" class="fr3" joint="fr3_joint2" ctrlrange="-1.8361 1.8361" gainprm="4500" biasprm="0 -4500 -450"/>
+    <general name="fr3_joint3" class="fr3" joint="fr3_joint3" ctrlrange="-2.9007 2.9007" gainprm="3500" biasprm="0 -3500 -350"/>
+    <general name="fr3_joint4" class="fr3" joint="fr3_joint4" ctrlrange="-3.077 -0.1169" gainprm="3500" biasprm="0 -3500 -350"/>
+    <general name="fr3_joint5" class="fr3" joint="fr3_joint5" ctrlrange="-2.8763 2.8763" gainprm="2000" biasprm="0 -2000 -200"/>
+    <general name="fr3_joint6" class="fr3" joint="fr3_joint6" ctrlrange="0.4398 4.6216" gainprm="2000" biasprm="0 -2000 -200"/>
+    <general name="fr3_joint7" class="fr3" joint="fr3_joint7" ctrlrange="-3.0508 3.0508" gainprm="2000" biasprm="0 -2000 -200"/>
+  </actuator>
+
+  <!-- KEYFRAME home: qpos = 7 valori braccio + 6 giunti gripper (0 = aperto); ctrl = 7 valori. -->
+  <keyframe>
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 -0.7853 0 0 0 0 0 0" ctrl="0 0 0 -1.57079 0 1.57079 -0.7853"/>
+  </keyframe>
+</mujoco>

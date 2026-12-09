@@ -1,0 +1,15 @@
+<mujoco model="fr3 vmc scene">
+  <include file="scene.xml"/>
+
+  <worldbody>
+    <!-- Visual & interactive mocap body for End-Effector target -->
+    <body name="target_ee" mocap="true" pos="0.45 0.0 0.40">
+      <geom type="sphere" size="0.03" rgba="1.0 0.2 0.2 0.7" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Visual & interactive mocap body for Elbow target -->
+    <body name="target_elbow" mocap="true" pos="0.10 0.25 0.55">
+      <geom type="sphere" size="0.03" rgba="0.2 0.6 1.0 0.7" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+</mujoco>
