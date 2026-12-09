@@ -1,9 +1,0 @@
-std_msgs/Header header
-uint64 sequence
-uint64 selection_id
-geometry_msgs/Point center
-float64 confidence
-float64 radius_m
-bool valid
-string reason
-bool simulated
