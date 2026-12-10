@@ -1,0 +1,20 @@
+<mujoco model="O12 right hand - isolated inspection">
+  <include file="omnihand_pro_asset.xml"/>
+  <include file="omnihand_pro_right.xml"/>
+
+  <!-- Inspection experiment: fixed palm, zero gravity, original position servos.
+       Zero gravity isolates joint motion; this is not a grasp/lift experiment. -->
+  <option timestep="0.001" integrator="implicitfast" gravity="0 0 0"/>
+  <statistic center="0 0.1 0.10" extent="0.25"/>
+  <visual>
+    <global azimuth="135" elevation="-20"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.25 0.35 0.45"
+             rgb2="0.08 0.10 0.13" width="512" height="3072"/>
+  </asset>
+  <worldbody>
+    <light pos="0.3 0.3 0.7" dir="-0.3 -0.2 -0.7" directional="true"/>
+    <light pos="-0.3 -0.3 0.4" dir="0.3 0.4 -0.4"/>
+  </worldbody>
+</mujoco>
