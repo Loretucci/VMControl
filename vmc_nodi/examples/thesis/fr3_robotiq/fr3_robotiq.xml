@@ -24,6 +24,10 @@
       <default class="collision">
         <geom type="mesh" group="3"/>
       </default>
+      <!-- La pinza ha sei giunti propri: escludi l'attrito secco dei giunti del FR3. -->
+      <default class="robotiq">
+        <joint frictionloss="0"/>
+      </default>
     </default>
   </default>
 
@@ -153,7 +157,7 @@
                       <geom name="robotiq_adapter" type="cylinder" pos="0 0 0.123" size="0.0375 0.016" contype="0" conaffinity="0" group="1" density="0" rgba="0.6 0.6 0.6 1"/>
                       <site name="attachment_site" quat="0.707107 0 0 0.707107" pos="0 0 0.139"/>
                       <!-- robotiq_base_link: corpo senza geometrie, ruotato di +90 gradi in z (come nell'URDF Robotiq). -->
-                      <body name="robotiq_base_link" pos="0 0 0.139" quat="0 0 0 1">
+                      <body name="robotiq_base_link" childclass="robotiq" pos="0 0 0.139" quat="0 0 0 1">
                         <!-- TCP: centro dei pad a gripper chiuso (finger_joint = 0.7), 200.7 mm dalla base del gripper. -->
                         <!-- Flangia -> TCP nel modello: 200.7 mm (+ adattatore). In Desk: 244 mm (probabilmente sulle punte delle dita). -->
                         <!-- Assi del sito: z = avvicinamento, x = direzione di chiusura. Usarlo per il Jacobiano del VMC. -->

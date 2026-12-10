@@ -64,6 +64,11 @@ site.pos = [0, 0, 0.107 + MOUNT_OFFSET]
 site.quat = [np.cos(MOUNT_YAW / 2), 0, 0, np.sin(MOUNT_YAW / 2)]
 root = site.attach_body(gripper.body("robotiq_base_link"), "", "")
 
+# Escludi l'attrito secco dei giunti del FR3 da tutta la pinza.
+robotiq_defaults = fr3.add_default("robotiq", fr3.find_default("fr3"))
+robotiq_defaults.joint.frictionloss = 0
+root.childclass = robotiq_defaults.name
+
 # [NEW 18/11/2026] Adapter between flange and gripper: visual only (no contacts, no mass: gripper mass = Desk)
 if MOUNT_OFFSET > 0:
     adapter = fr3.body("fr3_link7").add_geom()
