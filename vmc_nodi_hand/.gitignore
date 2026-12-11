@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+.pytest_cache/
+docs/build/
+mujoco_menagerie/
+MUJOCO_LOG.TXT
+# [05/11] local files, never commit
+MJDATA.TXT
+.vscode/
+# [24/11/2026] colcon (ros2_pkgs/vmc_msgs built from the repo root)
+/install/
+/log/

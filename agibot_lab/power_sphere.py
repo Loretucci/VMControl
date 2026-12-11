@@ -1,33 +1,39 @@
-"""Power-sphere control for the AGIBOT hand around a physical test sphere.
+"""Virtual connections for a free grasp around the AGIBOT test sphere."""
 
-Adapted from Vanderheyden et al., Grasping by interconnection, sections III-C
-and III-D. The sliding terminals are approximated by radial projections.
-Thumb opposition, plane alignment and the attraction ramp are O12 adaptations.
-"""
+from dataclasses import dataclass
 
 import mujoco
 import numpy as np
+from mujoco_vmc import (
+    LinearDamper,
+    LinearSpring,
+    MuJoCoBody,
+    MuJoCoSite,
+    ObjectState,
+    StaticObject,
+    VirtualConnection,
+    VirtualMechanism,
+    VMCComponent,
+)
 
 
+# Experiment geometry and parameter sets
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 PHALANGES = ("dip", "pip", "mcp")
 TEMPLATE_NAME = "power_sphere_template"
-# Sphere center in R_palm, with X facing the object. This is the upper palmar
-# grasp region, not the centroid of the CAD mesh (which includes the wrist).
-PALM_CENTER = (0.065, 0.0, 0.120)
+PALM_CENTER = (0.065, 0.0, 0.120)  # Upper grasp region in the R_palm frame.
 RADIUS = 0.030
-# Place the virtual surface inside the physical sphere to build a grip force.
-TARGET_RADIUS = RADIUS - 0.003
-JOINT_LIMIT_MARGIN = 0.01  # Activation margin in radians, separate from the hard joint range.
-VMC_JOINTS = ("thumb_roll", "thumb_abad", "thumb_mcp", "thumb_pip",
-              "index_abad", "index_mcp", "index_pip", "middle_abad", "middle_mcp",
-              "middle_pip", "ring_mcp", "pinky_mcp")
-CLOSURE_RAMP_TIME = 4.0  # Seconds; the simulation starts with every joint at zero.
-# Additional virtual torsional springs for O12 thumb opposition. These are
-# equilibrium angles of force elements, NOT initial positions or a joint path.
-# They adapt the grasp to this hand; they are not parameters from the paper.
-OPPOSITION_REST = np.array([0.73, -0.55])  # Roll and ab/adduction, radians.
-OPPOSITION_STIFFNESS = 0.4  # N m/rad; joint damping remains that of the MJCF.
+TEMPLATE_RADIUS = RADIUS - 0.003  # Inboard virtual barrier used by the reference trial.
+INDEX_TIP = (FINGERS.index("index"), PHALANGES.index("dip"))
+CLOSURE_RAMP_TIME = 4.0
+JOINT_LIMIT_MARGIN = 0.01
+OPPOSITION_REST = np.array([0.73, -0.55])  # Roll and ab/adduction in rad.
+OPPOSITION_STIFFNESS = 0.4  # N m/rad.
+THUMB_PULL_SCALE = 4.0
+THUMB_PLANE_STIFFNESS = 150.0  # N/m.
+SPACING_STIFFNESS = 0.002
+TERMINAL_DRAG = 10.0  # N s/m for the massless sliding approximation.
+
 # Points on the palmar faces of the O12 collision meshes, at local y = 0.
 # Each triplet is in its own link frame, ordered from distal to proximal.
 PHALANX_POINTS = {
@@ -39,11 +45,45 @@ PHALANX_POINTS = {
 }
 
 
-def add_template(spec):
-    """Create the fixed control reference and show the force application points."""
+
+@dataclass(frozen=True)
+class GraspGains:
+    k0: float
+    alpha: float
+    beta: float
+    c0: float
+    c1: float
+    d: float
+    k_obj: float
+    c_max: float
+
+    def attraction_stiffness(self):
+        """Equation (5), ordered from thumb and distal phalanx."""
+        finger_exponent = np.linspace(0.0, 1.0, len(FINGERS))
+        phalanx_exponent = np.linspace(0.0, 1.0, len(PHALANGES))
+        return self.k0 * self.alpha ** finger_exponent[:, None] * self.beta ** phalanx_exponent
+
+    def attraction_damping(self, extension):
+        """Equation (6), with the exponential term at 20% when |z| = d."""
+        decay_length = -self.d / np.log(0.2)
+        return self.c0 + self.c1 * np.exp(-abs(extension) / decay_length)
+
+
+GAINS = {
+    # Keep the proven simulation tuning for regression and comparison.
+    "baseline": GraspGains(k0=85.0, alpha=1.0, beta=0.1, c0=3.0, c1=5.0, d=0.01,
+                           k_obj=2500.0, c_max=25.0),
+    # Numerical values of Table I, Power sphere row, tested separately on the O12.
+    "paper": GraspGains(k0=0.05, alpha=1.0, beta=0.1, c0=0.15, c1=0.2, d=0.01,
+                        k_obj=5.0, c_max=5.0),
+}
+
+
+def add_grasp_sites(spec):
+    """Attach the VMC sites to the palm and to the inside faces of the fingers."""
     spec.body("R_palm").add_site(
         name=TEMPLATE_NAME, type=mujoco.mjtGeom.mjGEOM_SPHERE, pos=PALM_CENTER,
-        size=[TARGET_RADIUS, 0, 0], rgba=[0.65, 0.2, 0.7, 0],
+        size=[TEMPLATE_RADIUS, 0, 0], rgba=[0.65, 0.2, 0.7, 0],
     )
     for finger in FINGERS:
         for phalanx, point in zip(PHALANGES, PHALANX_POINTS[finger]):
@@ -53,126 +93,229 @@ def add_template(spec):
             )
 
 
+def radial_geometry(position, center):
+    radial = position - center
+    distance = np.linalg.norm(radial)
+    return distance, radial / max(distance, 1e-12)
+
+
+def normal_damping(coefficient, normal):
+    """Project a linear damper onto the current surface normal."""
+    return coefficient * np.outer(normal, normal)
+
+
+# Grasp-specific force laws used by Omar's VirtualConnection
+class FingerSpacing(VMCComponent):
+    """Force on one tip from the angular spring between two radial directions."""
+
+    def __init__(self):
+        super().__init__()
+        self.center = np.zeros(3)
+        self.rest_angle = 0.0
+
+    def compute_force(self, source, target):
+        distance, source_normal = radial_geometry(source.position, self.center)
+        _, target_normal = radial_geometry(target.position, self.center)
+        cosine = np.clip(source_normal @ target_normal, -1.0, 1.0)
+        angle = np.arccos(cosine)
+        sine = max(np.sin(angle), 1e-8)
+        direction = target_normal - cosine * source_normal
+        return SPACING_STIFFNESS * (angle - self.rest_angle) * direction / (sine * max(distance, 1e-12))
+
+
+class ThumbPlaneAlignment(VMCComponent):
+    """One contribution to the wrench from the thumb's flexion-plane error."""
+
+    def __init__(self, rotational):
+        super().__init__()
+        self.is_rotational = rotational
+
+    def compute_force(self, source, target):
+        normal = source.rotation[:, 1]
+        delta = target.position - source.position
+        # Differentiate U = k/2 (normal dot delta)^2 with respect to translation
+        # and rotation. VirtualConnection accumulates the two parts as a wrench.
+        scale = THUMB_PLANE_STIFFNESS * (normal @ delta)
+        if self.is_rotational:
+            return -scale * np.cross(normal, delta)
+        return scale * normal
+
+
+# Sliding terminals and per-phalange connections
+class SlidingTerminal:
+    """A massless, stateful terminal in the frame of the physical sphere."""
+
+    def reset(self, sphere, normal):
+        self.local_normal = sphere.rotation.T @ normal
+        self.peak_lag = 0.0
+        self.peak_speed = 0.0
+        self.peak_radius_error = 0.0
+
+    def position(self, sphere):
+        return sphere.position + RADIUS * (sphere.rotation @ self.local_normal)
+
+    def update(self, sphere, finger_position, stiffness, timestep):
+        normal = sphere.rotation @ self.local_normal
+        offset = RADIUS * normal
+        position = sphere.position + offset
+        extension = finger_position - position
+        reaction = stiffness * extension
+        tangent_force = reaction - (reaction @ normal) * normal
+        slip_velocity = tangent_force / TERMINAL_DRAG
+
+        # The world velocity includes rigid transport by the sphere and slip
+        # relative to it. Only the slip changes the stored sphere-frame direction.
+        velocity = sphere.linear_velocity + np.cross(sphere.angular_velocity, offset) + slip_velocity
+        self.local_normal += timestep / RADIUS * (sphere.rotation.T @ slip_velocity)
+        self.local_normal /= np.linalg.norm(self.local_normal)
+        _, projection_normal = radial_geometry(finger_position, sphere.position)
+        self.peak_lag = max(self.peak_lag, np.linalg.norm(offset - RADIUS * projection_normal))
+        self.peak_speed = max(self.peak_speed, np.linalg.norm(slip_velocity))
+        self.peak_radius_error = max(self.peak_radius_error, abs(np.linalg.norm(offset) - RADIUS))
+        return ObjectState(position, linear_velocity=velocity), normal, np.linalg.norm(extension)
+
+
+class PhalanxConnection:
+    """Attraction and virtual surface interaction for one inner phalanx site."""
+
+    def __init__(self, site, stiffness, gains, sliding):
+        self.site = site
+        self.stiffness = stiffness
+        self.gains = gains
+        self.terminal = SlidingTerminal() if sliding else None
+        self.attraction_target = StaticObject(ObjectState(np.zeros(3)))
+        self.barrier_target = StaticObject(ObjectState(np.zeros(3)))
+        self.spring = LinearSpring(0.0)
+        self.damper = LinearDamper(0.0)
+        self.surface_damper = LinearDamper(0.0)
+        self.connections = (
+            VirtualConnection(site, self.attraction_target, [self.spring, self.damper],
+                              apply_to_target=False, name=f"{site.name}_attraction"),
+            VirtualConnection(site, self.barrier_target, [LinearSpring(gains.k_obj), self.surface_damper],
+                              apply_to_target=False, name=f"{site.name}_surface"),
+        )
+
+    def update(self, position, center, sphere, ramp, timestep):
+        distance, normal = radial_geometry(position, center)
+        gap = distance - TEMPLATE_RADIUS
+        stiffness = ramp * self.stiffness
+        self.spring.update(stiffness=stiffness)
+
+        # A target on the virtual surface creates repulsion for penetration.
+        # Outside, the spring has zero extension. Contact damping starts slightly earlier.
+        barrier = position + max(-gap, 0.0) * normal
+        self.barrier_target.set_state(ObjectState(barrier, linear_velocity=np.zeros(3)))
+        surface_damping = self.gains.c_max * max(1.0 - distance / (1.05 * TEMPLATE_RADIUS), 0.0)
+        self.surface_damper.update(damping=normal_damping(surface_damping, normal))
+
+        if self.terminal is None:
+            target = ObjectState(center + TEMPLATE_RADIUS * normal, linear_velocity=np.zeros(3))
+            target_normal, extension = normal, gap
+        else:
+            target, target_normal, extension = self.terminal.update(sphere, position, stiffness, timestep)
+        self.attraction_target.set_state(target)
+        damping = self.gains.attraction_damping(extension)
+        self.damper.update(damping=normal_damping(damping, target_normal))
+
+
 class PowerSphere:
-    """Accumulate generalized forces from a fixed compliant template."""
+    """Update grasp geometry and apply all site forces through Omar's mechanism."""
 
-    # Base distribution: alpha = 1, beta = 0.1, per Eq. (5). The additional
-    # thumb multiplier below adapts it to O12; this is not the paper's alpha=1 trial.
-    _PULL_STIFFNESS = 85.0 * 0.1 ** (np.arange(len(PHALANGES)) / (len(PHALANGES) - 1))
-    _THUMB_PULL_SCALE = 4.0
-    _THUMB_PLANE_STIFFNESS = 150.0  # N/m, acting on distance to the flexion plane.
-    _SURFACE_STIFFNESS = 2500.0
-    _SURFACE_DAMPING = 25.0
-    _DAMPING_DECAY = -0.01 / np.log(0.2)
-    _SPACING_STIFFNESS = 0.002
-
-    def __init__(self, model):
+    def __init__(self, model, gains, terminal_mode):
         self.template_id = model.site(TEMPLATE_NAME).id
-        self.site_ids = np.array([
-            [model.site(f"power_{finger}_{phalanx}").id for phalanx in PHALANGES]
-            for finger in FINGERS
-        ])
-        self.jacobian = np.empty((3, model.nv))
-        self.angular_jacobian = np.empty((3, model.nv))
-        opposition_joints = [model.joint(f"R_thumb_{name}_joint").id for name in ("roll", "abad")]
-        self.opposition_qpos = model.jnt_qposadr[opposition_joints]
-        self.opposition_dofs = model.jnt_dofadr[opposition_joints]
-        self.couplings = []
-        for eid in range(model.neq):
-            if model.eq_type[eid] == mujoco.mjtEq.mjEQ_JOINT:
-                child, parent = model.eq_obj1id[eid], model.eq_obj2id[eid]
-                poly = model.eq_data[eid, :5].copy()
-                self.couplings.append((child, parent, poly, np.polynomial.polynomial.polyder(poly)))
+        self.sphere = MuJoCoBody(model.body("sphere_body").id)
+        self.center_target = StaticObject(ObjectState(np.zeros(3)))
+        stiffness = gains.attraction_stiffness()
+        stiffness[0] *= THUMB_PULL_SCALE
+        self.phalanges = {}
+        self.spacing = []
+        connections = []
+        for i, finger in enumerate(FINGERS):
+            for j, phalanx in enumerate(PHALANGES):
+                name = f"power_{finger}_{phalanx}"
+                site = MuJoCoSite(model.site(name).id, name)
+                sliding = terminal_mode == "sliding-all" or (
+                    terminal_mode == "sliding-index" and (i, j) == INDEX_TIP
+                )
+                pair = PhalanxConnection(site, stiffness[i, j], gains, sliding)
+                self.phalanges[i, j] = pair
+                connections.extend(pair.connections)
+
+        for i in range(1, len(FINGERS) - 1):
+            left, right = (self.phalanges[index, 0].site for index in (i, i + 1))
+            # The two derivatives of the angular potential give different
+            # Cartesian directions. Evaluate each in its own one-way connection.
+            forward, reverse = FingerSpacing(), FingerSpacing()
+            self.spacing.append((left, right, forward, reverse))
+            connections.append(VirtualConnection(left, right, [forward], apply_to_target=False))
+            connections.append(VirtualConnection(right, left, [reverse], apply_to_target=False))
+
+        thumb = self.phalanges[0, 2].site
+        connections.append(
+            VirtualConnection(
+                thumb, self.center_target, [ThumbPlaneAlignment(False), ThumbPlaneAlignment(True)],
+                apply_to_target=False, name="thumb_plane",
+            )
+        )
+        self.mechanism = VirtualMechanism(connections)
+        self.sliding_pairs = [pair for pair in self.phalanges.values() if pair.terminal is not None]
 
     def reset(self, model, data):
-        # Start on the manufacturer's joint coupling curves.
-        for child, parent, poly, _ in self.couplings:
-            child_pos, parent_pos = model.jnt_qposadr[[child, parent]]
-            offset = data.qpos[parent_pos] - model.qpos0[parent_pos]
-            data.qpos[child_pos] = model.qpos0[child_pos] + np.polynomial.polynomial.polyval(offset, poly)
-        mujoco.mj_forward(model, data)
-        _, normals = self._geometry(data)
-        self.rest_angles = np.arccos(self._neighbor_cosines(normals[1:, 0]))
-
-    def _geometry(self, data):
-        radial = data.site_xpos[self.site_ids] - data.site_xpos[self.template_id]
-        distances = np.linalg.norm(radial, axis=2)
-        normals = radial / np.maximum(distances[..., None], 1e-12)
-        return distances, normals
-
-    @staticmethod
-    def _neighbor_cosines(normals):
-        return np.clip(np.sum(normals[:-1] * normals[1:], axis=1), -1, 1)
+        """Initialize angular rest distances and the sliding state from the open hand."""
+        center = data.site_xpos[self.template_id]
+        for left, right, forward, reverse in self.spacing:
+            _, left_normal = radial_geometry(data.site_xpos[left.site_id], center)
+            _, right_normal = radial_geometry(data.site_xpos[right.site_id], center)
+            rest_angle = np.arccos(np.clip(left_normal @ right_normal, -1.0, 1.0))
+            forward.rest_angle = reverse.rest_angle = rest_angle
+        if self.sliding_pairs:
+            sphere = self.sphere.state(model, data)
+            for pair in self.sliding_pairs:
+                _, normal = radial_geometry(data.site_xpos[pair.site.site_id], sphere.position)
+                pair.terminal.reset(sphere, normal)
 
     def apply(self, model, data):
         mujoco.mj_kinematics(model, data)
         mujoco.mj_comPos(model, data)
-        distances, normals = self._geometry(data)
-        gaps = distances - TARGET_RADIUS
-        # Each terminal slides to center + TARGET_RADIUS * normal. Its spring uses
-        # the gap to that projection. The template adds unilateral repulsion.
-        # Increase attraction smoothly while the thumb base rotates into
-        # opposition. All motion is produced by torque from the open hand.
+        center = data.site_xpos[self.template_id]
+        self.center_target.set_state(ObjectState(center))
+        sphere = self.sphere.state(model, data) if self.sliding_pairs else None
         progress = np.clip(data.time / CLOSURE_RAMP_TIME, 0.0, 1.0)
-        attraction_scale = progress**2 * (3.0 - 2.0 * progress)
-        pull = -attraction_scale * self._PULL_STIFFNESS * gaps
-        pull[0] *= self._THUMB_PULL_SCALE
-        repulsion = self._SURFACE_STIFFNESS * np.maximum(-gaps, 0)
-        damping = 3.0 + 5.0 * np.exp(-np.abs(gaps) / self._DAMPING_DECAY)
-        damping += self._SURFACE_DAMPING * np.maximum(1 - distances / (1.05 * TARGET_RADIUS), 0)
-
-        forces = (pull + repulsion)[..., None] * normals
-        # Angular springs between adjacent long fingers limit bunching.
-        tips = normals[1:, 0]
-        cosines = self._neighbor_cosines(tips)
-        angles = np.arccos(cosines)
-        sine = np.maximum(np.sin(angles), 1e-8)
-        scale = self._SPACING_STIFFNESS * (angles - self.rest_angles) / sine
-        tip_distances = np.maximum(distances[1:, 0], 1e-12)
-        directions_left = tips[1:] - cosines[:, None] * tips[:-1]
-        directions_right = tips[:-1] - cosines[:, None] * tips[1:]
-        forces[1:-1, 0] += (scale / tip_distances[:-1])[:, None] * directions_left
-        forces[2:, 0] += (scale / tip_distances[1:])[:, None] * directions_right
-
-        for i, j in np.ndindex(self.site_ids.shape):
-            mujoco.mj_jacSite(model, data, self.jacobian, None, self.site_ids[i, j])
-            radial_speed = normals[i, j] @ (self.jacobian @ data.qvel)
-            force = forces[i, j] - damping[i, j] * radial_speed * normals[i, j]
-            data.qfrc_applied[:] += self.jacobian.T @ force
-
-        # tau = -dU/dq for U = 1/2 k (q - q_rest)^2. These two base joints
-        # were previously held by position servos, preventing opposition.
-        data.qfrc_applied[self.opposition_dofs] += OPPOSITION_STIFFNESS * (
-            OPPOSITION_REST - data.qpos[self.opposition_qpos]
-        )
-
-        # The thumb's local Y axis is normal to its flexion plane. Guide that
-        # plane toward the sphere center so that the inner faces, rather than
-        # the lateral edges, take the load. For e = a dot (center - point),
-        # U = 1/2 k e^2 gives a force k e a and a moment -k e (a cross delta).
-        # Both contributions are needed because the plane also rotates.
-        plane_site = self.site_ids[0, 2]
-        plane_body = model.site_bodyid[plane_site]
-        plane_normal = data.xmat[plane_body].reshape(3, 3)[:, 1]
-        delta = data.site_xpos[self.template_id] - data.site_xpos[plane_site]
-        plane_error = plane_normal @ delta
-        plane_force = self._THUMB_PLANE_STIFFNESS * plane_error * plane_normal
-        plane_moment = -self._THUMB_PLANE_STIFFNESS * plane_error * np.cross(plane_normal, delta)
-        mujoco.mj_jacSite(model, data, self.jacobian, self.angular_jacobian, plane_site)
-        data.qfrc_applied[:] += self.jacobian.T @ plane_force + self.angular_jacobian.T @ plane_moment
-
-        # A passive joint driven by q_child = f(q_parent) contributes through f'.
-        for child, parent, _, derivative in self.couplings:
-            child_dof, parent_dof = model.jnt_dofadr[[child, parent]]
-            parent_pos = model.jnt_qposadr[parent]
-            offset = data.qpos[parent_pos] - model.qpos0[parent_pos]
-            ratio = np.polynomial.polynomial.polyval(offset, derivative)
-            data.qfrc_applied[parent_dof] += ratio * data.qfrc_applied[child_dof]
+        ramp = progress**2 * (3.0 - 2.0 * progress)
+        for pair in self.phalanges.values():
+            pair.update(data.site_xpos[pair.site.site_id], center, sphere, ramp, model.opt.timestep)
+        for _, _, forward, reverse in self.spacing:
+            forward.center = reverse.center = center
+        self.mechanism.apply(model, data)
 
     def report(self, data, label):
-        distances, _ = self._geometry(data)
-        gaps_mm = (distances - TARGET_RADIUS) * 1000
-        print(f"{label} at t={data.time:.3f} s. Gap to fixed VMC template [mm] (negative: inside)")
+        center = data.site_xpos[self.template_id]
+        print(f"{label} at t={data.time:.3f} s. Gap to the {1000 * TEMPLATE_RADIUS:g} mm virtual template [mm]")
         print("           distal    middle  proximal")
-        for finger, gaps in zip(FINGERS, gaps_mm):
+        for i, finger in enumerate(FINGERS):
+            positions = np.stack([
+                data.site_xpos[self.phalanges[i, j].site.site_id] for j in range(len(PHALANGES))
+            ])
+            gaps = 1000.0 * (np.linalg.norm(positions - center, axis=1) - TEMPLATE_RADIUS)
             print(f"  {finger:6s} " + " ".join(f"{gap:9.2f}" for gap in gaps))
+        for pair in self.sliding_pairs:
+            terminal = pair.terminal
+            print(f"{pair.site.name}: peak lag to projection={1000 * terminal.peak_lag:.3f} mm, "
+                  f"peak slip={1000 * terminal.peak_speed:.3f} mm/s, "
+                  f"max radius error={terminal.peak_radius_error:.2e} m")
+
+    def draw(self, model, data, scene):
+        if not self.sliding_pairs:
+            return
+        sphere = self.sphere.state(model, data)
+        scene.ngeom = 0
+        for pair in self.sliding_pairs:
+            _, normal = radial_geometry(data.site_xpos[pair.site.site_id], sphere.position)
+            markers = (
+                (pair.terminal.position(sphere), 0.0014, [0.1, 0.9, 1.0, 1.0]),
+                (sphere.position + RADIUS * normal, 0.0008, [1.0, 1.0, 1.0, 1.0]),
+            )
+            for position, size, color in markers:
+                mujoco.mjv_initGeom(scene.geoms[scene.ngeom], mujoco.mjtGeom.mjGEOM_SPHERE,
+                                   np.full(3, size), position, np.eye(3).ravel(), np.array(color))
+                scene.ngeom += 1

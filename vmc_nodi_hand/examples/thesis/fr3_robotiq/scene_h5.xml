@@ -1,0 +1,51 @@
+<!-- [NEW 16/11/2026] H5 scene: FR3 + Robotiq 2F-140, table, Zivid camera (calibration 12/11), drop zone.
+     Same as scene_h4.xml but WITHOUT the static ball: in simulation H5_grasp.py adds a physical ball (sim-ball option).
+     [NEW 17/11/2026] Table top at z = 0.0156 (touch test 16/11), drop zone at the lab drop point (0.57, -0.23).
+     Simulation: --table-z 0.0156 and a ball on the table has its centre at z = 0.0156 + 0.033 = 0.0486. -->
+<mujoco model="fr3 robotiq h5 scene">
+  <include file="fr3_omnihand.xml"/>
+
+  <statistic center="0.5 0 0.3" extent="1.2"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="150" elevation="-25"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+      markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+    <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+
+    <!-- [NEW 17/11/2026] Table: top surface at z_B = 0.0156 m (touch test 16/11; the camera saw 0.030) -->
+    <geom name="table" type="box" pos="0.65 0 0.0078" size="0.35 0.5 0.0078" rgba="0.7 0.7 0.72 1"/>
+
+    <!-- Zivid camera: pose = base_T_cam of the calibration 12/11 (calib_board_2026-11-12_1628), mm -> m.
+         xyaxes = first two COLUMNS of the rotation matrix (camera x and y axes in the base frame).
+         Optical frame: z = viewing direction. Visual only (no contacts): used for drawing and,
+         later, for the repulsive springs. -->
+    <body name="zivid_camera" pos="0.869 -0.111 0.483"
+          xyaxes="0.1372 0.99 0.0324  0.898 -0.1106 -0.4258">
+      <!-- housing behind the optical origin, approx. size (check the datasheet) -->
+      <geom name="zivid_housing" type="box" pos="0 0 -0.08" size="0.113 0.043 0.08"
+            contype="0" conaffinity="0" rgba="0.25 0.25 0.25 0.7"/>
+      <!-- optical axis (+z camera), 30 cm long -->
+      <geom name="zivid_axis" type="capsule" fromto="0 0 0  0 0 0.3" size="0.003"
+            contype="0" conaffinity="0" rgba="0 0.8 1 0.8"/>
+      <!-- MuJoCo cameras look along -z: 180 deg about x to match the optical frame (level 2, later) -->
+      <camera name="zivid" xyaxes="1 0 0  0 -1 0" fovy="45"/>
+    </body>
+
+    <!-- [NEW 17/11/2026] Drop zone marker (visual only): same position as --drop in the lab (0.57 -0.23).
+         Radius 0.06 = --drop-radius (a ball seen inside it counts as delivered). -->
+    <geom name="drop_zone" type="cylinder" pos="0.57 -0.23 0.0161" size="0.06 0.0005"
+          contype="0" conaffinity="0" rgba="1 0 1 0.35"/>
+  </worldbody>
+</mujoco>

@@ -1,10 +1,4 @@
-"""Test VMC grasps on the O12 right hand in MuJoCo.
-
-The viewer starts paused. Space toggles simulation and R resets the trial.
-The physical sphere is initially held in place while the fingers close.
-In power-sphere mode, a fixed virtual template guides all five fingers.
-This mode starts fully open, with all twelve actuators controlled in torque.
-"""
+"""Simulate a free five-finger VMC grasp of a sphere with the right O12."""
 
 import argparse
 from pathlib import Path
@@ -13,60 +7,52 @@ import time
 
 import mujoco
 import numpy as np
+
 import power_sphere
-from mujoco_vmc import (
-    LinearDamper,
-    MuJoCoSite,
-    ObjectState,
-    RobotStateSynchronizer,
-    TanhSpring,
-    VirtualConnection,
-    VirtualMechanism,
-    StaticObject,
-    resolve_menagerie_path,
-)
+from o12_trajectory import JOINT_NAMES, MOTOR_NAMES, write_trajectory
 
 
 SCENE = Path(__file__).resolve().parent / "model/assets/MJCF/scene_right.xml"
-RELEASE_TIME = 0.8  # Simulated seconds.
-VMC_JOINTS = ("index_mcp", "thumb_mcp")
-
-def build_site(
-    spec,
-):
-   
-    index_spec = spec.body("R_index_mcp_link")
-    thumb_spec = spec.body("R_thumb_mcp_link")
-
-    index_spec.add_site(name="index_vmc_point", pos=[0, 0, 0.03], size=[0.003, 0.0, 0.0], rgba=[1.0, 0.0, 0.0, 0.8], group=0)
-    thumb_spec.add_site(name="thumb_vmc_point", pos=[0, 0, 0.04], size=[0.003, 0.0, 0.0], rgba=[0.0, 1.0, 0.0, 0.8], group=0)
+TRAJECTORY_INTERVAL = 0.02  # Sample every 20 ms for the optional position replay.
 
 
-def build_target(ind_pos, thu_pos):
-    """Provide two stationary targets for the original pinch."""
-    ind_target = StaticObject(ObjectState(position=ind_pos, linear_velocity=np.zeros(3)), name="target_ind")
-    thu_target = StaticObject(ObjectState(position=thu_pos, linear_velocity=np.zeros(3)), name="target_thu")
-    return ind_target, thu_target
-
-
-def build_pinch_mechanism(model):
-    index_target, thumb_target = build_target(
-        [0.020432, 0.126854, 0.141133], [0.063342, 0.126361, 0.085253]
-    )
-    return VirtualMechanism([
-        VirtualConnection(
-            source=MuJoCoSite(model.site("index_vmc_point").id, "ref_ind_site"),
-            target=index_target,
-            components=[TanhSpring(1000, 10), LinearDamper(15)],
-            name="index_spring",
-        ),
-        VirtualConnection(
-            source=MuJoCoSite(model.site("thumb_vmc_point").id, "ref_thu_site"),
-            target=thumb_target,
-            components=[TanhSpring(1000, 10), LinearDamper(15)],
-            name="thumb_spring",
-        ),
-    ])
+# Command-line options and scene
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gains", choices=power_sphere.GAINS, default="baseline",
+                        help="O12 tuning or Power sphere values from Table I")
+    parser.add_argument("--terminals", choices=("projected", "sliding-index", "sliding-all"),
+                        default="sliding-index", help="Terminal geometry (default: sliding-index)")
+    parser.add_argument("--grasp", choices=("power-sphere",), help=argparse.SUPPRESS)
+    parser.add_argument("--sliding-index", action="store_const", const="sliding-index", dest="terminals",
+                        help=argparse.SUPPRESS)
+    parser.add_argument("--no-thumb-opposition", action="store_true",
+                        help="Remove only the two thumb torsional springs for comparison")
+    parser.add_argument("--inspect", action="store_true", help="Print the model and exit")
+    parser.add_argument("--headless", action="store_true", help="Run without a window")
+    parser.add_argument("--duration", type=float, help="Simulated seconds (headless default: 10)")
+    parser.add_argument("--release-time", type=float, default=5.0,
+                        help="Time in seconds to remove sphere support (default: 5)")
+    parser.add_argument("--sphere-mass-g", type=float, default=3.0, help="Sphere mass (default: 3 g)")
+    parser.add_argument("--no-hand-gravcomp", action="store_true",
+                        help="Disable gravity compensation on the hand")
+    parser.add_argument("--noslip-iterations", type=int, default=3,
+                        help="Maximum NoSlip solver iterations (default: 3; 0 disables it)")
+    parser.add_argument("--export-trajectory", type=Path, metavar="CSV",
+                        help="Export active-joint angles for a separate ROS 2 position-replay trial")
+    args = parser.parse_args()
+    for value, flag in ((args.duration, "--duration"), (args.sphere_mass_g, "--sphere-mass-g")):
+        if value is not None and (not np.isfinite(value) or value <= 0):
+            parser.error(f"{flag} must be finite and positive")
+    if not np.isfinite(args.release_time) or args.release_time < 0:
+        parser.error("--release-time must be finite and nonnegative")
+    if args.noslip_iterations < 0:
+        parser.error("--noslip-iterations must be nonnegative")
+    if args.export_trajectory and args.inspect:
+        parser.error("--export-trajectory requires a simulation run")
+    if args.export_trajectory and args.export_trajectory.exists():
+        parser.error("--export-trajectory requires a new output file")
+    return args
 
 
 def add_supported_sphere(spec, position, radius, mass_kg, rgba):
@@ -93,7 +79,95 @@ def add_supported_sphere(spec, position, radius, mass_kg, rgba):
     )
 
 
-def print_model(model, motor_ids):
+def build_model(args):
+    spec = mujoco.MjSpec.from_file(str(SCENE))
+    for joint in spec.joints:
+        if joint.name.startswith("R_"):
+            joint.margin = power_sphere.JOINT_LIMIT_MARGIN
+    power_sphere.add_grasp_sites(spec)
+    palm = spec.body("R_palm")
+    sphere_position = np.empty(3)
+    mujoco.mju_rotVecQuat(sphere_position, np.asarray(power_sphere.PALM_CENTER), palm.quat)
+    sphere_position += palm.pos
+    add_supported_sphere(spec, sphere_position, power_sphere.RADIUS,
+                         args.sphere_mass_g / 1000.0, [0.65, 0.2, 0.7, 0.45])
+
+    # Short contact response time for the light, initially supported sphere.
+    sphere_geom = spec.geom("test_sphere")
+    sphere_geom.priority = 1
+    sphere_geom.solref = [0.003, 1.0]
+    sphere_geom.solimp = [0.95, 0.99, 0.001, 0.5, 2]
+
+    for joint_name, motor_name in zip(JOINT_NAMES, MOTOR_NAMES):
+        # Some joints relied on position-command limits in the original model.
+        spec.joint(joint_name).limited = True
+        motor = spec.actuator(motor_name)
+        motor.set_to_motor()
+        motor.gear[:] = [1, 0, 0, 0, 0, 0]
+        motor.ctrlrange[:] = motor.forcerange
+    spec.option.gravity = [0, 0, -9.81]
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = 3.0
+    spec.option.noslip_iterations = args.noslip_iterations
+    for body in spec.bodies:
+        if body.name.startswith("R_"):
+            body.gravcomp = 0.0 if args.no_hand_gravcomp else 1.0
+    return spec.compile()
+
+
+# Joint-space commands and passive couplings
+class MotorCommands:
+    def __init__(self, model, thumb_opposition):
+        self.motor_ids = np.array([model.actuator(name).id for name in MOTOR_NAMES])
+        joints = model.actuator_trnid[self.motor_ids, 0]
+        self.motor_dofs = model.jnt_dofadr[joints]
+        self.motor_qpos = model.jnt_qposadr[joints]
+        self.minimum, self.maximum = model.actuator_ctrlrange[self.motor_ids].T
+        self.thumb_opposition = thumb_opposition
+        thumb_ids = [model.joint(f"R_thumb_{name}_joint").id for name in ("roll", "abad")]
+        self.thumb_qpos = model.jnt_qposadr[thumb_ids]
+        self.thumb_dofs = model.jnt_dofadr[thumb_ids]
+        self.couplings = []
+        for eid in range(model.neq):
+            if model.eq_type[eid] == mujoco.mjtEq.mjEQ_JOINT:
+                child, parent = model.eq_obj1id[eid], model.eq_obj2id[eid]
+                polynomial = model.eq_data[eid, :5].copy()
+                self.couplings.append((child, parent, polynomial, np.polynomial.polynomial.polyder(polynomial)))
+
+    def reset_passive_joints(self, model, data):
+        """Start the passive joints on the manufacturer's coupling curves."""
+        for child, parent, polynomial, _ in self.couplings:
+            child_pos, parent_pos = model.jnt_qposadr[[child, parent]]
+            parent_offset = data.qpos[parent_pos] - model.qpos0[parent_pos]
+            data.qpos[child_pos] = model.qpos0[child_pos] + np.polynomial.polynomial.polyval(
+                parent_offset, polynomial
+            )
+
+    def apply(self, model, data):
+        """Reduce generalized forces to the 12 bounded actuator commands."""
+        if self.thumb_opposition:
+            data.qfrc_applied[self.thumb_dofs] += power_sphere.OPPOSITION_STIFFNESS * (
+                power_sphere.OPPOSITION_REST - data.qpos[self.thumb_qpos]
+            )
+        for child, parent, _, derivative in self.couplings:
+            # Virtual work for q_child=f(q_parent) adds f'(q_parent)*tau_child.
+            child_dof, parent_dof = model.jnt_dofadr[[child, parent]]
+            parent_pos = model.jnt_qposadr[parent]
+            parent_offset = data.qpos[parent_pos] - model.qpos0[parent_pos]
+            ratio = np.polynomial.polynomial.polyval(parent_offset, derivative)
+            data.qfrc_applied[parent_dof] += ratio * data.qfrc_applied[child_dof]
+
+        # Advanced indexing copies the requested torques before clearing the buffer.
+        # Only the actuator commands should reach the MuJoCo integration step.
+        requested = data.qfrc_applied[self.motor_dofs]
+        data.qfrc_applied[:] = 0.0
+        applied = np.clip(requested, self.minimum, self.maximum)
+        data.ctrl[self.motor_ids] = applied
+        return requested, applied
+
+
+# Trial lifecycle and diagnostics
+def print_model(model):
     """Resolve names from the compiled model, without assuming joint indices."""
     print(f"Scene: {SCENE}\nMuJoCo: {mujoco.__version__}")
     print(f"Position coordinates: {model.nq}; DoFs: {model.nv}; actuators: {model.nu}; "
@@ -103,9 +177,8 @@ def print_model(model, motor_ids):
         jid = int(model.actuator_trnid[aid, 0])
         lo, hi = model.actuator_ctrlrange[aid]
         f_lo, f_hi = model.actuator_forcerange[aid]
-        command, units = ("torque", "N m") if aid in motor_ids else ("position", "rad")
         print(f"  ctrl[{aid:2d}] {model.joint(jid).name:24s} "
-              f"{command} [{units}]=[{lo: .3f}, {hi: .3f}] tau=[{f_lo: .3f}, {f_hi: .3f}]")
+              f"torque [N m]=[{lo: .3f}, {hi: .3f}] tau=[{f_lo: .3f}, {f_hi: .3f}]")
     print("\nCOUPLED JOINTS - no independent actuator")
     for eid in range(model.neq):
         if model.eq_type[eid] == mujoco.mjtEq.mjEQ_JOINT:
@@ -119,215 +192,104 @@ def print_model(model, motor_ids):
                   f"body={model.body(int(site.bodyid[0])).name}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--grasp", choices=("pinch", "power-sphere"), default="pinch",
-                        help="Two-finger pinch or five-finger power-sphere test (default: pinch)")
-    parser.add_argument("--inspect", action="store_true", help="Print model and exit")
-    parser.add_argument("--headless", action="store_true", help="Run without a window")
-    parser.add_argument("--duration", type=float, default=None,
-                        help="Simulated seconds (headless: pinch 5, power-sphere 10; viewer: unlimited)")
-    parser.add_argument("--release-time", type=float, default=None,
-                        help="Seconds before removing sphere support (pinch: 0.8, power-sphere: 5)")
-    parser.add_argument("--sphere-mass-g", type=float, default=3.0,
-                        help="Physical sphere mass in grams (default: 3)")
-    parser.add_argument("--no-hand-gravcomp", action="store_true",
-                        help="Disable gravity compensation on the hand")
-    parser.add_argument("--noslip-iterations", type=int, default=3,
-                        help="Maximum NoSlip solver iterations (default: 3; 0 disables it)")
-    args = parser.parse_args()
-    if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
-        parser.error("--duration must be finite and positive")
-    if not np.isfinite(args.sphere_mass_g) or args.sphere_mass_g <= 0:
-        parser.error("--sphere-mass-g must be finite and positive")
-    if args.noslip_iterations < 0:
-        parser.error("--noslip-iterations must be nonnegative")
-    if args.release_time is not None and (not np.isfinite(args.release_time) or args.release_time < 0):
-        parser.error("--release-time must be finite and nonnegative")
+class GraspTrial:
+    def __init__(self, model, args):
+        self.model = model
+        self.data = mujoco.MjData(model)
+        self.motors = MotorCommands(model, not args.no_thumb_opposition)
+        self.grasp = power_sphere.PowerSphere(model, power_sphere.GAINS[args.gains], args.terminals)
+        self.release_time = args.release_time
+        self.hold_id = model.equality("sphere_hold").id
+        self.sphere_geom_id = model.geom("test_sphere").id
+        sphere_joint = model.joint("sphere_free")
+        sphere_qpos = int(sphere_joint.qposadr[0])
+        self.sphere_xyz = self.data.qpos[sphere_qpos:sphere_qpos + 3]
+        self.record = args.export_trajectory is not None
+        self.reset()
 
-    template_trial = args.grasp == "power-sphere"
-    release_time = args.release_time if args.release_time is not None else (5.0 if template_trial else RELEASE_TIME)
-    vmc_joints = power_sphere.VMC_JOINTS if template_trial else VMC_JOINTS
-    spec = mujoco.MjSpec.from_file(str(SCENE))
-    if template_trial:
-        for joint in spec.joints:
-            if joint.name.startswith("R_"):
-                joint.margin = power_sphere.JOINT_LIMIT_MARGIN
-        power_sphere.add_template(spec)
-        palm = spec.body("R_palm")
-        sphere_position = np.empty(3)
-        mujoco.mju_rotVecQuat(sphere_position, np.asarray(power_sphere.PALM_CENTER), palm.quat)
-        sphere_position += palm.pos
-        add_supported_sphere(spec, sphere_position, power_sphere.RADIUS,
-                             args.sphere_mass_g / 1000.0, [0.65, 0.2, 0.7, 0.45])
-        # The light sphere and its temporary weld otherwise allow deep soft
-        # contacts. Use a shorter contact response time for this experiment.
-        sphere_geom = spec.geom("test_sphere")
-        sphere_geom.priority = 1
-        sphere_geom.solref = [0.003, 1.0]
-        sphere_geom.solimp = [0.95, 0.99, 0.001, 0.5, 2]
-        for name in vmc_joints:
-            # Index/middle ab/adduction relied on position-command limits in
-            # the original model. Enforce the same angle ranges in torque mode.
-            spec.joint(f"R_{name}_joint").limited = True
-    else:
-        build_site(spec)
-        add_supported_sphere(spec, [0.066503, 0.122450, 0.165562], 0.008,
-                             args.sphere_mass_g / 1000.0, [0.9, 0.6, 0.1, 1])
-    motor_names = [f"R_{name}_actuator" for name in vmc_joints]
-    for name in motor_names:
-        motor = spec.actuator(name)
-        motor.set_to_motor()
-        motor.gear[:] = [1, 0, 0, 0, 0, 0]  # Unit transmission on the hinge axis.
-        motor.ctrlrange[:] = motor.forcerange  # Replace angle limits with torque limits.
-    spec.option.gravity = [0, 0, -9.81]
-    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
-    spec.option.impratio = 3.0
-    spec.option.noslip_iterations = args.noslip_iterations
-    hand_gravcomp = 0.0 if args.no_hand_gravcomp else 1.0
-    for body in spec.bodies:
-        if body.name.startswith("R_"):
-            body.gravcomp = hand_gravcomp
+    def reset(self):
+        mujoco.mj_resetData(self.model, self.data)
+        self.motors.reset_passive_joints(self.model, self.data)
+        mujoco.mj_forward(self.model, self.data)
+        self.grasp.reset(self.model, self.data)
+        self.release_position = None
+        self.max_displacement = 0.0
+        self.peak_requested_torque = np.zeros(len(JOINT_NAMES))
+        self.peak_applied_torque = np.zeros(len(JOINT_NAMES))
+        self.saturated_steps = np.zeros(len(JOINT_NAMES), dtype=int)
+        self.samples = []
+        self.next_sample = 0.0
+        self.record_sample()
 
-    model = spec.compile()
-    motor_ids = np.array([model.actuator(name).id for name in motor_names])
-    motor_joint_ids = model.actuator_trnid[motor_ids, 0]
-    motor_dofs = model.jnt_dofadr[motor_joint_ids]
-    min_torque, max_torque = model.actuator_ctrlrange[motor_ids].T
+    def record_sample(self):
+        if self.record and self.data.time + 1e-10 >= self.next_sample:
+            self.samples.append((float(self.data.time), self.data.qpos[self.motors.motor_qpos]))
+            self.next_sample += TRAJECTORY_INTERVAL
 
-    mechanism = power_sphere.PowerSphere(model) if template_trial else build_pinch_mechanism(model)
-    data = mujoco.MjData(model)
-    initial_positions = {} if template_trial else {
-        "index_abad": 0.1783,
-        "index_mcp": 0.4815,
-        "index_pip": 0.3264,
-        "thumb_roll": 0.2461,
-        "thumb_abad": -0.3350,
-        "thumb_mcp": -0.3174,
-        "thumb_pip": -0.2987,
-    }
+    def step(self):
+        model, data = self.model, self.data
+        if data.time + 1e-10 >= self.release_time and data.eq_active[self.hold_id]:
+            self.release_position = self.sphere_xyz.copy()
+            self.report_grasp("Before release")
+            data.eq_active[self.hold_id] = False
+        data.qfrc_applied[:] = 0.0
+        self.grasp.apply(model, data)
+        requested, applied = self.motors.apply(model, data)
+        mujoco.mj_step(model, data)
+        np.maximum(self.peak_requested_torque, np.abs(requested), out=self.peak_requested_torque)
+        actual = data.qfrc_actuator[self.motors.motor_dofs]
+        np.maximum(self.peak_applied_torque, np.abs(actual), out=self.peak_applied_torque)
+        self.saturated_steps += requested != applied
+        if not np.all(np.isfinite(data.qpos)) or not np.all(np.isfinite(data.qvel)):
+            raise RuntimeError("Non-finite state during simulation")
+        if self.release_position is not None:
+            displacement = np.linalg.norm(self.sphere_xyz - self.release_position)
+            self.max_displacement = max(self.max_displacement, displacement)
+        self.record_sample()
 
-    default_duration = 10.0 if template_trial else 5.0
-    duration = args.duration if args.duration is not None else (default_duration if args.headless else np.inf)
-    hold_id = model.equality("sphere_hold").id
-    sphere_geom_id = model.geom("test_sphere").id
-    sphere_joint = model.joint("sphere_free")
-    sphere_qpos = int(sphere_joint.qposadr[0])
-    sphere_dof = int(sphere_joint.dofadr[0])
-    sphere_xyz = data.qpos[sphere_qpos:sphere_qpos + 3]
-    release_position = None
-    max_displacement = 0.0
-    peak_requested_torque = np.zeros(len(motor_ids))
-    peak_applied_torque = np.zeros(len(motor_ids))
-    saturated_steps = np.zeros(len(motor_ids), dtype=int)
-
-    def reset_trial():
-        nonlocal release_position, max_displacement
-        mujoco.mj_resetData(model, data)
-        for name, angle in initial_positions.items():
-            joint = model.joint(f"R_{name}_joint")
-            data.qpos[joint.qposadr[0]] = angle
-            if name not in vmc_joints:
-                actuator = model.actuator(f"R_{name}_actuator")
-                data.ctrl[actuator.id] = angle
-        if template_trial:
-            mechanism.reset(model, data)
-        else:
-            mujoco.mj_forward(model, data)
-        release_position = None
-        max_displacement = 0.0
-        peak_requested_torque.fill(0.0)
-        peak_applied_torque.fill(0.0)
-        saturated_steps.fill(0)
-
-    reset_trial()
-    print_model(model, motor_ids)
-    print(f"\nFixed palm; hand gravcomp: {hand_gravcomp:g}; "
-          f"NoSlip iterations: {model.opt.noslip_iterations}.")
-    print(f"Sphere mass: {args.sphere_mass_g:g} g; release at {release_time:.2f} s.")
-    if template_trial:
-        print(f"Physical power sphere: diameter {2 * power_sphere.RADIUS * 1000:g} mm; "
-              f"center in R_palm [m]: {power_sphere.PALM_CENTER}.")
-        print(f"Fixed VMC template radius: {power_sphere.TARGET_RADIUS * 1000:g} mm.")
-        print(f"Fully open start; torque VMC on all 12 actuators; "
-              f"attraction ramp: {power_sphere.CLOSURE_RAMP_TIME:g} s.")
-        print(f"Thumb opposition springs: k={power_sphere.OPPOSITION_STIFFNESS:g} N m/rad; "
-              f"rest angles [rad]: {power_sphere.OPPOSITION_REST}.")
-        mechanism.report(data, "Open hand")
-    else:
-        print("VMC through the index and thumb MCP torque motors.")
-    if args.inspect:
-        return
-
-    def report_grasp(label):
+    def report_grasp(self, label):
+        model, data = self.model, self.data
         mujoco.mj_forward(model, data)
         normal_forces = {}
         contact_force = np.empty(6)
         for contact_id, contact in enumerate(data.contact):
             geom_a, geom_b = contact.geom
-            if contact.efc_address >= 0 and sphere_geom_id in (geom_a, geom_b):
-                other_geom = geom_b if geom_a == sphere_geom_id else geom_a
+            if contact.efc_address >= 0 and self.sphere_geom_id in (geom_a, geom_b):
+                other_geom = geom_b if geom_a == self.sphere_geom_id else geom_a
                 mujoco.mj_contactForce(model, data, contact_id, contact_force)
                 if contact_force[0] > 1e-6:
                     body_name = model.body(model.geom_bodyid[other_geom]).name
                     normal_forces[body_name] = normal_forces.get(body_name, 0.0) + contact_force[0]
-        print(f"{label} at t={data.time:.3f} s. Sphere center [m]: {sphere_xyz.round(6)}")
+        print(f"{label} at t={data.time:.3f} s. Sphere center [m]: {self.sphere_xyz.round(6)}")
         print("Sphere contacts, normal forces [N]: " + (
             ", ".join(f"{name}={force:.3f}" for name, force in sorted(normal_forces.items()))
             if normal_forces else "none"
         ))
         print("Touch regions [N] (include all contacts in each region, not just the sphere):")
-        for finger in power_sphere.FINGERS if template_trial else ("index", "thumb"):
+        for finger in power_sphere.FINGERS:
             adr = model.sensor(f"R_{finger}_tactile").adr[0]
             print(f"{finger}: {data.sensordata[adr]:.3f} N")
 
-    def report_result():
-        report_grasp("End")
-        if template_trial:
-            mechanism.report(data, "End")
-        if release_position is None:
+    def report_result(self):
+        self.report_grasp("End")
+        self.grasp.report(self.data, "End")
+        if self.release_position is None:
             print("Sphere still held by the weld.")
-        if release_position is not None:
-            displacement = sphere_xyz - release_position
-            print(f"Displacement since release [mm]: final={1000 * np.linalg.norm(displacement):.3f}, "
-                  f"peak={1000 * max_displacement:.3f}, vertical={1000 * displacement[2]:+.3f}")
+        else:
+            delta = self.sphere_xyz - self.release_position
+            print(f"Displacement since release [mm]: final={1000 * np.linalg.norm(delta):.3f}, "
+                  f"peak={1000 * self.max_displacement:.3f}, vertical={1000 * delta[2]:+.3f}")
         print("VMC joint torque peaks [N m]")
-        for i, name in enumerate(vmc_joints):
-            print(f"  {name}: requested={peak_requested_torque[i]:.3f}, "
-                  f"applied={peak_applied_torque[i]:.3f}, saturated steps={saturated_steps[i]}")
+        for i, name in enumerate(JOINT_NAMES):
+            print(f"  {name}: requested={self.peak_requested_torque[i]:.3f}, "
+                  f"applied={self.peak_applied_torque[i]:.3f}, saturated steps={self.saturated_steps[i]}")
 
-    def step():
-        nonlocal release_position, max_displacement
-        if data.time >= release_time and data.eq_active[hold_id]:
-            release_position = sphere_xyz.copy()
-            report_grasp("Before release")
-            data.eq_active[hold_id] = False
-        data.qfrc_applied[:] = 0.0
-        mechanism.apply(model, data)
-        # Integer-array indexing takes an independent copy of the motor torques.
-        requested_torque = data.qfrc_applied[motor_dofs]
-        data.qfrc_applied[:] = 0.0
-        command_torque = np.clip(requested_torque, min_torque, max_torque)
-        data.ctrl[motor_ids] = command_torque
-        mujoco.mj_step(model, data)
-        np.maximum(peak_requested_torque, np.abs(requested_torque), out=peak_requested_torque)
-        np.maximum(peak_applied_torque, np.abs(data.qfrc_actuator[motor_dofs]), out=peak_applied_torque)
-        saturated_steps[:] += requested_torque != command_torque
-        if not np.all(np.isfinite(data.qpos)) or not np.all(np.isfinite(data.qvel)):
-            raise RuntimeError("Non-finite state during simulation")
-        if release_position is not None:
-            displacement = np.linalg.norm(sphere_xyz - release_position)
-            max_displacement = max(max_displacement, displacement)
 
-    if args.headless:
-        while data.time < duration:
-            step()
-        print(f"Completed {data.time:.3f} simulated seconds; "
-              f"max |hand qvel|={np.max(np.abs(data.qvel[:sphere_dof])):.6g} rad/s")
-        report_result()
-        return
-
+# Viewer and entry point
+def run_viewer(trial, duration):
     from mujoco import viewer
+
+    model, data = trial.model, trial.data
     running = threading.Event()
     reset_requested = threading.Event()
 
@@ -337,45 +299,61 @@ def main():
                 running.clear()
             else:
                 running.set()
-        elif key == ord("R"):
+        if key == ord("R"):
             reset_requested.set()
 
     print("Viewer paused. SPACE: run/pause. R: reset trial. Close the window to exit.")
     with viewer.launch_passive(model, data, key_callback=key_callback) as window:
         with window.lock():
-            if template_trial:
-                window.cam.lookat[:] = [0.045, 0.1, 0.110]
-                window.cam.distance = 0.38
-                window.cam.azimuth = 166
-                window.cam.elevation = -12
-            else:
-                window.cam.lookat[:] = [0.0, 0.1, 0.10]
-                window.cam.distance = 0.45
-                window.cam.azimuth = 135
-                window.cam.elevation = -20
-            window.opt.sitegroup[:] = 1  # Show the manufacturer's sensor sites.
-            if template_trial:
-                # The touch-volume boxes obscure the inner fingertip surfaces.
-                # Hide only their visualization; sensing stays enabled.
-                window.opt.sitegroup[3] = 0
+            window.cam.lookat[:] = [0.045, 0.1, 0.110]
+            window.cam.distance = 0.38
+            window.cam.azimuth = 166
+            window.cam.elevation = -12
+            window.opt.sitegroup[:] = 1
+            # Hide the visual touch volumes while leaving sensing enabled.
+            window.opt.sitegroup[3] = 0
         previous_time = data.time
         while window.is_running() and data.time < duration:
             start = time.perf_counter()
             with window.lock():
-                # The viewer's native Reset can rewind time during window.sync().
                 if reset_requested.is_set() or data.time < previous_time:
                     reset_requested.clear()
                     running.clear()
-                    reset_trial()
-                    start_pose = "open hand" if template_trial else "pregrasp"
-                    print(f"Trial reset. SPACE: start from the {start_pose}.")
+                    trial.reset()
+                    print("Trial reset. SPACE: start from the open hand.")
                 if running.is_set():
-                    step()
+                    trial.step()
+                trial.grasp.draw(model, data, window.user_scn)
                 previous_time = data.time
             window.sync()
             period = model.opt.timestep if running.is_set() else 1 / 30
-            time.sleep(max(0, period - (time.perf_counter() - start)))
-    report_result()
+            time.sleep(max(0.0, period - (time.perf_counter() - start)))
+
+
+def main():
+    args = parse_args()
+    model = build_model(args)
+    trial = GraspTrial(model, args)
+    print_model(model)
+    print(f"Free grasp, 12 torque actuators, gains={args.gains}, terminals={args.terminals}, "
+          f"thumb opposition={not args.no_thumb_opposition}.")
+    print(f"Sphere: {2 * power_sphere.RADIUS * 1000:g} mm, {args.sphere_mass_g:g} g. "
+          f"Support release: {args.release_time:.2f} s. NoSlip: {args.noslip_iterations}.")
+    trial.grasp.report(trial.data, "Open hand")
+    if args.inspect:
+        return
+
+    duration = args.duration if args.duration is not None else (10.0 if args.headless else np.inf)
+    if args.headless:
+        while trial.data.time + 1e-10 < duration:
+            trial.step()
+    else:
+        run_viewer(trial, duration)
+    trial.report_result()
+    if args.export_trajectory:
+        correction = write_trajectory(args.export_trajectory, trial.samples)
+        print(f"Exported {len(trial.samples)} angle samples to {args.export_trajectory}. "
+              f"Largest correction to SDK angle limits: {correction:.6f} rad.")
 
 
 if __name__ == "__main__":

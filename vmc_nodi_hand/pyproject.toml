@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mujoco-vmc"
+version = "0.1.0"
+description = "Virtual Model Control (VMC) library for MuJoCo"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Control Engineer" }]
+dependencies = [
+    "mujoco>=3.0.0",
+    "numpy>=1.22.0",
+    "scipy>=1.8.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0.0"]
+docs = [
+    "sphinx>=6.0.0",
+    "sphinx-rtd-theme>=1.2.0",
+    "myst-parser>=1.0.0",
+    "sphinx-autodoc-typehints>=1.20.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mujoco_vmc*"]
+
+[tool.setuptools.package-data]
+mujoco_vmc = ["custom_envs/*.xml"]
+

@@ -1,0 +1,394 @@
+<mujoco model="fr3_omnihand_right">
+  <!--Franka FR3 with the right AGIBOT OmniHand Pro O12. The arm retains its seven leading joints and actuators.-->
+  <compiler angle="radian" />
+  <option integrator="implicitfast" />
+  <size nkey="1" />
+  <default>
+    <default class="fr3">
+      <joint armature="0.195" damping="0.21" frictionloss="1.137" />
+      <site size="0.001 0.005 0.005" group="4" rgba="0.5 0.5 0.5 0.3" />
+      <general biastype="affine" biasprm="0 -1" />
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="collision">
+        <geom type="mesh" group="3" />
+      </default>
+    </default>
+    <!--Keep the hand defaults independent from the FR3 joint damping and friction.-->
+    <default class="omnihand" />
+    <default class="hand_joint">
+      <joint type="hinge" limited="true" armature="0.01" margin="0.1" frictionloss="0.001" />
+    </default>
+    <default class="plastic_visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="2" material="omnihand_black" />
+    </default>
+    <default class="plastic_collision">
+      <geom rgba="1 1 1 1" type="mesh" density="662" friction="1 0.005 0.001" condim="3" margin="0.0005" contype="1" conaffinity="1" group="3" />
+    </default>
+  </default>
+  <asset>
+    <material name="black" rgba="0.2 0.2 0.2 1" />
+    <material name="white" />
+    <material name="red" rgba="1 0.072272 0.039546 1" />
+    <material name="gray" rgba="0.863156 0.863156 0.863157 1" />
+    <material name="button_green" rgba="0.102241 0.571125 0.102242 1" />
+    <material name="button_red" rgba="0.520996 0.008023 0.013702 1" />
+    <material name="button_blue" rgba="0.024157 0.445201 0.737911 1" />
+    <mesh name="link0_0" file="../../../../FR3/torque_control/model/assets/link0_0.obj" />
+    <mesh name="link0_1" file="../../../../FR3/torque_control/model/assets/link0_1.obj" />
+    <mesh name="link0_2" file="../../../../FR3/torque_control/model/assets/link0_2.obj" />
+    <mesh name="link0_3" file="../../../../FR3/torque_control/model/assets/link0_3.obj" />
+    <mesh name="link0_4" file="../../../../FR3/torque_control/model/assets/link0_4.obj" />
+    <mesh name="link0_5" file="../../../../FR3/torque_control/model/assets/link0_5.obj" />
+    <mesh name="link0_6" file="../../../../FR3/torque_control/model/assets/link0_6.obj" />
+    <mesh name="link1" file="../../../../FR3/torque_control/model/assets/link1.obj" />
+    <mesh name="link2" file="../../../../FR3/torque_control/model/assets/link2.obj" />
+    <mesh name="link3_0" file="../../../../FR3/torque_control/model/assets/link3_0.obj" />
+    <mesh name="link3_1" file="../../../../FR3/torque_control/model/assets/link3_1.obj" />
+    <mesh name="link4_0" file="../../../../FR3/torque_control/model/assets/link4_0.obj" />
+    <mesh name="link4_1" file="../../../../FR3/torque_control/model/assets/link4_1.obj" />
+    <mesh name="link5_0" file="../../../../FR3/torque_control/model/assets/link5_0.obj" />
+    <mesh name="link5_1" file="../../../../FR3/torque_control/model/assets/link5_1.obj" />
+    <mesh name="link5_2" file="../../../../FR3/torque_control/model/assets/link5_2.obj" />
+    <mesh name="link6_0" file="../../../../FR3/torque_control/model/assets/link6_0.obj" />
+    <mesh name="link6_1" file="../../../../FR3/torque_control/model/assets/link6_1.obj" />
+    <mesh name="link6_2" file="../../../../FR3/torque_control/model/assets/link6_2.obj" />
+    <mesh name="link6_3" file="../../../../FR3/torque_control/model/assets/link6_3.obj" />
+    <mesh name="link6_4" file="../../../../FR3/torque_control/model/assets/link6_4.obj" />
+    <mesh name="link6_5" file="../../../../FR3/torque_control/model/assets/link6_5.obj" />
+    <mesh name="link6_6" file="../../../../FR3/torque_control/model/assets/link6_6.obj" />
+    <mesh name="link6_7" file="../../../../FR3/torque_control/model/assets/link6_7.obj" />
+    <mesh name="link7_0" file="../../../../FR3/torque_control/model/assets/link7_0.obj" />
+    <mesh name="link7_1" file="../../../../FR3/torque_control/model/assets/link7_1.obj" />
+    <mesh name="link7_2" file="../../../../FR3/torque_control/model/assets/link7_2.obj" />
+    <mesh name="link7_3" file="../../../../FR3/torque_control/model/assets/link7_3.obj" />
+    <mesh name="link0_coll" file="../../../../FR3/torque_control/model/assets/link0.stl" />
+    <mesh name="link1_coll" file="../../../../FR3/torque_control/model/assets/link1.stl" />
+    <mesh name="link2_coll" file="../../../../FR3/torque_control/model/assets/link2.stl" />
+    <mesh name="link3_coll" file="../../../../FR3/torque_control/model/assets/link3.stl" />
+    <mesh name="link4_coll" file="../../../../FR3/torque_control/model/assets/link4.stl" />
+    <mesh name="link5_coll" file="../../../../FR3/torque_control/model/assets/link5.stl" />
+    <mesh name="link6_coll" file="../../../../FR3/torque_control/model/assets/link6.stl" />
+    <mesh name="link7_coll" file="../../../../FR3/torque_control/model/assets/link7.stl" />
+    <material name="omnihand_black" rgba="0.25 0.25 0.25 1.0" />
+    <mesh name="r_palm" file="../../../../agibot_lab/model/assets/meshes/r_palm.STL" />
+    <mesh name="r_thumb_roll" file="../../../../agibot_lab/model/assets/meshes/r_thumb_roll.STL" />
+    <mesh name="r_thumb_abad" file="../../../../agibot_lab/model/assets/meshes/r_thumb_abad.STL" />
+    <mesh name="r_thumb_mcp" file="../../../../agibot_lab/model/assets/meshes/thumb_mcp.STL" />
+    <mesh name="r_thumb_pip" file="../../../../agibot_lab/model/assets/meshes/thumb_pip.STL" />
+    <mesh name="r_thumb_dip" file="../../../../agibot_lab/model/assets/meshes/thumb_dip.STL" />
+    <mesh name="index_abad" file="../../../../agibot_lab/model/assets/meshes/index_abad.STL" />
+    <mesh name="index_mcp" file="../../../../agibot_lab/model/assets/meshes/index_mcp.STL" />
+    <mesh name="index_pip" file="../../../../agibot_lab/model/assets/meshes/index_pip.STL" />
+    <mesh name="index_dip" file="../../../../agibot_lab/model/assets/meshes/finger_dip.STL" />
+    <mesh name="middle_abad" file="../../../../agibot_lab/model/assets/meshes/middle_abad.STL" />
+    <mesh name="middle_mcp" file="../../../../agibot_lab/model/assets/meshes/middle_mcp.STL" />
+    <mesh name="middle_pip" file="../../../../agibot_lab/model/assets/meshes/middle_pip.STL" />
+    <mesh name="middle_dip" file="../../../../agibot_lab/model/assets/meshes/finger_dip.STL" />
+    <mesh name="ring_mcp" file="../../../../agibot_lab/model/assets/meshes/ring_mcp.STL" />
+    <mesh name="ring_pip" file="../../../../agibot_lab/model/assets/meshes/ring_pip.STL" />
+    <mesh name="ring_dip" file="../../../../agibot_lab/model/assets/meshes/finger_dip.STL" />
+    <mesh name="thumb_tip" file="../../../../agibot_lab/model/assets/meshes/collision/thumb_dip_col.STL" />
+    <mesh name="finger_tip" file="../../../../agibot_lab/model/assets/meshes/collision/finger_dip_col.STL" />
+    <mesh name="index_mcp_col" file="../../../../agibot_lab/model/assets/meshes/collision/index_mcp_col.STL" />
+    <mesh name="index_pip_col" file="../../../../agibot_lab/model/assets/meshes/collision/index_pip_col.STL" />
+    <mesh name="middle_mcp_col" file="../../../../agibot_lab/model/assets/meshes/collision/middle_mcp_col.STL" />
+    <mesh name="middle_pip_col" file="../../../../agibot_lab/model/assets/meshes/collision/middle_pip_col.STL" />
+    <mesh name="ring_mcp_col" file="../../../../agibot_lab/model/assets/meshes/collision/ring_mcp_col.STL" />
+    <mesh name="ring_pip_col" file="../../../../agibot_lab/model/assets/meshes/collision/ring_pip_col.STL" />
+    <mesh name="r_thumb_abad_col" file="../../../../agibot_lab/model/assets/meshes/collision/r_thumb_abad_col.STL" />
+    <mesh name="r_thumb_roll_col" file="../../../../agibot_lab/model/assets/meshes/collision/r_thumb_roll_col.STL" />
+    <mesh name="r_thumb_mcp_col" file="../../../../agibot_lab/model/assets/meshes/collision/thumb_mcp_col.STL" />
+    <mesh name="r_thumb_pip_col" file="../../../../agibot_lab/model/assets/meshes/collision/thumb_pip_col.STL" />
+    <mesh name="r_palm_col" file="../../../../agibot_lab/model/assets/meshes/collision/r_palm_col.STL" />
+  </asset>
+  <worldbody>
+    <body name="base" childclass="fr3">
+      <body name="fr3_link0">
+        <geom class="visual" material="black" mesh="link0_0" />
+        <geom class="visual" material="white" mesh="link0_1" />
+        <geom class="visual" material="white" mesh="link0_2" />
+        <geom class="visual" material="white" mesh="link0_3" />
+        <geom class="visual" material="white" mesh="link0_4" />
+        <geom class="visual" material="red" mesh="link0_5" />
+        <geom class="visual" material="black" mesh="link0_6" />
+        <geom name="fr3_link0_collision" class="collision" mesh="link0_coll" />
+        <body name="fr3_link1" pos="0 0 0.333">
+          <inertial pos="4.128e-07 -0.0181251 -0.0386036" quat="0.998098 -0.0605364 0.00380499 0.0110109" mass="2.92747" diaginertia="0.0239286 0.0227246 0.00610634" />
+          <joint name="fr3_joint1" range="-2.9007 2.9007" actuatorfrcrange="-87 87" />
+          <geom name="fr3_link1_collision" class="collision" mesh="link1_coll" />
+          <geom class="visual" material="white" mesh="link1" />
+          <body name="fr3_link2" quat="0.707107 -0.707107 0 0">
+            <inertial pos="0.00318289 -0.0743222 0.00881461" quat="0.502599 0.584437 -0.465998 0.434366" mass="2.93554" diaginertia="0.0629567 0.0411924 0.0246371" />
+            <joint name="fr3_joint2" range="-1.8361 1.8361" actuatorfrcrange="-87 87" />
+            <geom class="visual" material="white" mesh="link2" />
+            <geom name="fr3_link2_collision" class="collision" mesh="link2_coll" />
+            <body name="fr3_link3" pos="0 -0.316 0" quat="0.707107 0.707107 0 0">
+              <inertial pos="0.0407016 -0.00482006 -0.0289731" quat="0.921025 -0.244161 0.155272 0.260745" mass="2.2449" diaginertia="0.0267409 0.0189869 0.0171587" />
+              <joint name="fr3_joint3" range="-2.9007 2.9007" actuatorfrcrange="-87 87" />
+              <geom class="visual" material="white" mesh="link3_0" />
+              <geom class="visual" material="black" mesh="link3_1" />
+              <geom name="fr3_link3_collision" class="collision" mesh="link3_coll" />
+              <body name="fr3_link4" pos="0.0825 0 0" quat="0.707107 0.707107 0 0">
+                <inertial pos="-0.0459101 0.0630493 -0.00851879" quat="0.438018 0.803311 0.00937812 0.403414" mass="2.6156" diaginertia="0.05139 0.0372717 0.0160047" />
+                <joint name="fr3_joint4" range="-3.077 -0.1169" actuatorfrcrange="-87 87" />
+                <geom class="visual" material="white" mesh="link4_0" />
+                <geom class="visual" material="black" mesh="link4_1" />
+                <geom name="fr3_link4_collision" class="collision" mesh="link4_coll" />
+                <body name="fr3_link5" pos="-0.0825 0.384 0" quat="0.707107 -0.707107 0 0">
+                  <inertial pos="-0.00160396 0.0292536 -0.0972966" quat="0.919031 0.125604 0.0751531 -0.366003" mass="2.32712" diaginertia="0.0579335 0.0449144 0.0130634" />
+                  <joint name="fr3_joint5" range="-2.8763 2.8763" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.763" />
+                  <geom class="visual" material="white" mesh="link5_0" />
+                  <geom class="visual" material="white" mesh="link5_1" />
+                  <geom class="visual" material="black" mesh="link5_2" />
+                  <geom name="fr3_link5_collision" class="collision" mesh="link5_coll" />
+                  <body name="fr3_link6" quat="0.707107 0.707107 0 0">
+                    <inertial pos="0.0597131 -0.0410295 -0.0101693" quat="0.621301 0.552665 0.510011 0.220081" mass="1.81704" diaginertia="0.0175039 0.0161123 0.00193529" />
+                    <joint name="fr3_joint6" range="0.4398 4.6216" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.44" />
+                    <geom class="visual" material="button_green" mesh="link6_0" />
+                    <geom class="visual" material="white" mesh="link6_1" />
+                    <geom class="visual" material="white" mesh="link6_2" />
+                    <geom class="visual" material="gray" mesh="link6_3" />
+                    <geom class="visual" material="button_red" mesh="link6_4" />
+                    <geom class="visual" material="white" mesh="link6_5" />
+                    <geom class="visual" material="black" mesh="link6_6" />
+                    <geom class="visual" material="button_blue" mesh="link6_7" />
+                    <geom name="fr3_link6_collision" class="collision" mesh="link6_coll" />
+                    <body name="fr3_link7" pos="0.088 0 0" quat="0.707107 0.707107 0 0">
+                      <inertial pos="0.00452258 0.00862619 -0.0161633" quat="0.727579 0.0978688 -0.24906 0.63168" mass="0.627143" diaginertia="0.000223836 0.000223642 5.64132e-07" />
+                      <joint name="fr3_joint7" range="-3.0508 3.0508" actuatorfrcrange="-12 12" armature="0.074" frictionloss="0.248" />
+                      <geom class="visual" material="black" mesh="link7_0" />
+                      <geom class="visual" material="white" mesh="link7_1" />
+                      <geom class="visual" material="white" mesh="link7_2" />
+                      <geom class="visual" material="black" mesh="link7_3" />
+                      <geom name="fr3_link7_collision" class="collision" mesh="link7_coll" />
+                      <site name="attachment_site" quat="0.707107 0 0 0.707107" pos="0 0 0.107" />
+                      <!--Provisional O12 mounting pose. Its +Z points along the FR3 flange axis; the CAD rear lip meets the flange plane.-->
+                      <body name="R_palm" pos="0 0 0.110" quat="0.707107 0 0 0.707107" childclass="omnihand">
+                        <!--Nominal grasp center from agibot_lab, expressed in R_palm. Verify the TCP against the real mount.-->
+                        <site name="tcp" pos="0.065 0 0.120" size="0.005" group="4" rgba="1 0 0 1" />
+                        <geom class="plastic_visual" mesh="r_palm" />
+                        <geom mesh="r_palm_col" class="plastic_collision" />
+                        <body name="R_thumb_roll_link" pos="-0.00148 0.022278 0.04025" quat="0.636071 -0.77163 0 0">
+                          <inertial pos="0.0238985 8.49276e-05 0.00143588" quat="0.391834 0.919383 0.00345847 -0.0344663" mass="0.0487219" diaginertia="1.16263e-05 6.90975e-06 6.30251e-06" />
+                          <joint name="R_thumb_roll_joint" pos="0 0 0" axis="1 0 0" range="0 0.73" class="hand_joint" damping="0.2" />
+                          <geom class="plastic_visual" mesh="r_thumb_roll" />
+                          <geom class="plastic_collision" mesh="r_thumb_roll_col" />
+                          <body name="R_thumb_abad_link" pos="0.029071 0 0.0033014" quat="0.852629 0 0.522517 0">
+                            <inertial pos="0.00144112 -0.000769716 0.0110531" quat="0.966035 -0.257709 -0.0179818 -0.00620373" mass="0.0052773" diaginertia="5.14316e-07 3.63425e-07 2.0324e-07" />
+                            <joint name="R_thumb_abad_joint" pos="0 0 0" axis="0 -1 0" range="-0.94 0" class="hand_joint" damping="0.2" />
+                            <geom class="plastic_visual" mesh="r_thumb_abad" />
+                            <geom class="plastic_collision" mesh="r_thumb_abad_col" />
+                            <body name="R_thumb_mcp_link" pos="0.0016774 -0.0068611 0.022935" quat="0.668432 0.230645 0.230644 -0.668435">
+                              <inertial pos="0.0024892 0.000126945 0.0270125" quat="0.709082 -0.00791289 -0.00660592 0.705051" mass="0.0238745" diaginertia="1.13641e-05 9.14323e-06 2.85979e-06" />
+                              <joint name="R_thumb_mcp_joint" pos="0 0 0" axis="0 -1 0" range="-0.85 0" class="hand_joint" damping="0.2" />
+                              <geom class="plastic_visual" mesh="r_thumb_mcp" />
+                              <geom mesh="r_thumb_mcp_col" class="plastic_collision" />
+                              <body name="R_thumb_pip_link" pos="0.0067768 0 0.05582">
+                                <inertial pos="-0.00238173 0.000356732 0.0132496" quat="0.702476 -0.110347 -0.120396 0.692716" mass="0.0150898" diaginertia="1.76945e-06 1.36842e-06 7.81944e-07" />
+                                <joint name="R_thumb_pip_joint" pos="0 0 0" axis="0 -1 0" range="-1.29 0" class="hand_joint" damping="0.1" />
+                                <geom class="plastic_visual" mesh="r_thumb_pip" />
+                                <geom mesh="r_thumb_pip_col" class="plastic_collision" />
+                                <body name="R_thumb_dip_link" pos="-0.0025791 0 0.034516">
+                                  <site name="R_thumb_tactile_sit" pos="0.0018 0 0.025" quat="0 -0.3826834 0 0.9238795" type="box" size="0.004 0.008 0.012" group="3" />
+                                  <inertial pos="-0.00103339 -4.3547e-07 0.011176" quat="0.985707 -6.06797e-05 0.168466 -9.99765e-05" mass="0.0166288" diaginertia="1.64923e-06 1.43183e-06 7.93396e-07" />
+                                  <joint name="R_thumb_dip_joint" pos="0 0 0" axis="0 -1 0" range="-1.31 0" class="hand_joint" damping="0.1" />
+                                  <geom class="plastic_visual" mesh="r_thumb_dip" />
+                                  <geom class="plastic_collision" mesh="thumb_tip" />
+                                  <body name="R_thumb_tip" pos="-0.01107 0 0.02778">
+                                    <geom size="0.001" contype="0" conaffinity="0" group="3" />
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="R_index_abad_link" pos="-0.0134 0.030778 0.11936">
+                          <inertial pos="0.00904689 2.37542e-06 0.0029644" quat="0.665921 0.666099 -0.2378 0.237302" mass="0.00769184" diaginertia="3.4067e-07 2.69715e-07 1.96446e-07" />
+                          <joint name="R_index_abad_joint" pos="0 0 0" axis="1 0 0" limited="false" range="-0.26 0.26" class="hand_joint" damping="0.2" />
+                          <geom class="plastic_visual" mesh="index_abad" />
+                          <body name="R_index_mcp_link" pos="0.01357 0 0">
+                            <inertial pos="-0.00199826 2.64457e-05 0.0201667" quat="0.705807 0.0245347 0.0239679 0.707573" mass="0.00942127" diaginertia="1.34371e-06 1.23388e-06 3.57177e-07" />
+                            <joint name="R_index_mcp_joint" pos="0 0 0" axis="0 1 0" range="0 1.33" class="hand_joint" damping="0.2" />
+                            <geom class="plastic_visual" mesh="index_mcp" />
+                            <geom mesh="index_mcp_col" class="plastic_collision" />
+                            <body name="R_index_pip_link" pos="-0.0044047 0 0.039781">
+                              <inertial pos="0.000915278 2.4482e-05 0.0134566" quat="0.995585 -0.000389063 -0.0938568 0.00092998" mass="0.00438957" diaginertia="3.96035e-07 3.39842e-07 2.28756e-07" />
+                              <joint name="R_index_pip_joint" pos="0 0 0" axis="0 1 0" range="0 1.48" class="hand_joint" damping="0.15" />
+                              <geom class="plastic_visual" mesh="index_pip" />
+                              <geom mesh="index_pip_col" class="plastic_collision" />
+                              <body name="R_index_dip_link" pos="0.0058514 0 0.026478">
+                                <site name="R_index_tactile_sit" pos="-0.006 0 0.015" quat="0 -0.3826834 0 0.9238795" type="box" size="0.007 0.008 0.012" group="3" />
+                                <inertial pos="-0.00788424 1.62613e-05 0.00734904" quat="0.982693 -0.000634148 0.184712 -0.013961" mass="0.00919994" diaginertia="6.74101e-07 6.3367e-07 2.43684e-07" />
+                                <joint name="R_index_dip_joint" pos="0 0 0" axis="0 1 0" range="0 1.31" class="hand_joint" damping="0.15" />
+                                <geom class="plastic_visual" mesh="index_dip" />
+                                <geom class="plastic_collision" mesh="finger_tip" />
+                                <body name="R_index_tip" pos="-0.01465 0 0.02533">
+                                  <geom size="0.001" contype="0" conaffinity="0" group="3" />
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="R_middle_abad_link" pos="-0.0134 0.0066607 0.11936">
+                          <inertial pos="0.00886137 3.75661e-09 0.00266833" quat="0.628111 0.6281 -0.324791 0.324772" mass="0.00637103" diaginertia="2.76199e-07 2.24278e-07 1.58576e-07" />
+                          <joint name="R_middle_abad_joint" pos="0 0 0" axis="1 0 0" limited="false" range="-0.26 0.26" class="hand_joint" damping="0.2" />
+                          <geom class="plastic_visual" mesh="middle_abad" />
+                          <body name="R_middle_mcp_link" pos="0.01337 0 0">
+                            <inertial pos="-0.00165477 2.2098e-06 0.0225332" quat="0.706181 0.016237 0.0155587 0.707674" mass="0.0105446" diaginertia="1.85662e-06 1.73308e-06 4.18706e-07" />
+                            <joint name="R_middle_mcp_joint" pos="0 0 0" axis="0 1 0" range="0 1.33" class="hand_joint" damping="0.2" />
+                            <geom class="plastic_visual" mesh="middle_mcp" />
+                            <geom mesh="middle_mcp_col" class="plastic_collision" />
+                            <body name="R_middle_pip_link" pos="-0.0040396 0 0.044837">
+                              <inertial pos="0.000830746 -4.34482e-05 0.0161493" quat="0.997281 0.000178032 -0.0736915 -0.000416892" mass="0.00495729" diaginertia="5.54887e-07 4.9146e-07 2.56507e-07" />
+                              <joint name="R_middle_pip_joint" pos="0 0 0" axis="0 1 0" range="0 1.71" class="hand_joint" damping="0.15" />
+                              <geom class="plastic_visual" mesh="middle_pip" />
+                              <geom mesh="middle_pip_col" class="plastic_collision" />
+                              <body name="R_middle_dip_link" pos="0.005529 0 0.031336">
+                                <site name="R_middle_tactile_sit" pos="-0.006 0 0.015" quat="0 -0.3826834 0 0.9238795" type="box" size="0.004 0.008 0.012" group="3" />
+                                <inertial pos="-0.00783632 -0.000103679 0.00740013" quat="0.983293 -0.000520157 0.181518 -0.0136466" mass="0.00919992" diaginertia="6.74098e-07 6.33664e-07 2.43677e-07" />
+                                <joint name="R_middle_dip_joint" pos="0 0 0" axis="0 1 0" range="0 1.31" class="hand_joint" damping="0.15" />
+                                <geom class="plastic_visual" mesh="middle_dip" />
+                                <geom class="plastic_collision" mesh="finger_tip" />
+                                <body name="R_middle_tip" pos="-0.01465 0 0.02533">
+                                  <geom size="0.001" contype="0" conaffinity="0" group="3" />
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="R_ring_mcp_link" pos="0.0001598 -0.013518 0.11972">
+                          <inertial pos="-0.00161802 -2.0822e-05 0.0212342" quat="0.999359 9.53848e-05 -0.0333935 -0.0128948" mass="0.00477953" diaginertia="5.45577e-07 5.41638e-07 1.7485e-07" />
+                          <joint name="R_ring_mcp_joint" pos="0 0 0" axis="0 1 0" range="0 1.38" class="hand_joint" damping="0.15" />
+                          <geom class="plastic_visual" mesh="ring_mcp" />
+                          <geom class="plastic_collision" mesh="ring_mcp_col" />
+                          <body name="R_ring_pip_link" pos="-0.0039371 0 0.03983">
+                            <inertial pos="0.000940341 -1.66668e-05 0.0134216" quat="0.999942 -0.000103876 -0.0107411 3.34326e-05" mass="0.00477953" diaginertia="2.25818e-07 1.61876e-07 1.1765e-07" />
+                            <joint name="R_ring_pip_joint" pos="0 0 0" axis="0 1 0" range="0 1.57" class="hand_joint" damping="0.15" />
+                            <geom class="plastic_visual" mesh="ring_pip" />
+                            <geom class="plastic_collision" mesh="ring_pip_col" />
+                            <body name="R_ring_dip_link" pos="0.006162 0 0.026407">
+                              <site name="R_ring_tactile_sit" pos="-0.006 0 0.017" quat="0 -0.3826834 0 0.9238795" type="box" size="0.004 0.008 0.012" group="3" />
+                              <inertial pos="-0.00779751 2.51161e-05 0.00744106" quat="0.983766 -0.000439343 0.178945 -0.0135322" mass="0.00919994" diaginertia="6.74102e-07 6.33662e-07 2.43671e-07" />
+                              <joint name="R_ring_dip_joint" pos="0 0 0" axis="0 1 0" range="0 1.31" class="hand_joint" damping="0.15" />
+                              <geom class="plastic_visual" mesh="ring_dip" />
+                              <geom class="plastic_collision" mesh="finger_tip" />
+                              <body name="R_ring_tip" pos="-0.01465 0 0.02533">
+                                <geom size="0.001" contype="0" conaffinity="0" group="3" />
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="R_pinky_mcp_link" pos="0.0001598 -0.033576 0.11272">
+                          <inertial pos="-0.00161802 -2.0822e-05 0.0212342" quat="0.999359 9.53848e-05 -0.0333935 -0.0128948" mass="0.00477953" diaginertia="5.45577e-07 5.41638e-07 1.7485e-07" />
+                          <joint name="R_pinky_mcp_joint" pos="0 0 0" axis="0 1 0" range="0 1.38" class="hand_joint" damping="0.15" />
+                          <geom class="plastic_visual" mesh="ring_mcp" />
+                          <geom class="plastic_collision" mesh="ring_mcp_col" />
+                          <body name="R_pinky_pip_link" pos="-0.0039371 0 0.03983">
+                            <inertial pos="0.000940341 -1.66668e-05 0.0134216" quat="0.999942 -0.000103876 -0.0107411 3.34326e-05" mass="0.00477953" diaginertia="2.25818e-07 1.61876e-07 1.1765e-07" />
+                            <joint name="R_pinky_pip_joint" pos="0 0 0" axis="0 1 0" range="0 1.57" class="hand_joint" damping="0.15" />
+                            <geom class="plastic_visual" mesh="ring_pip" />
+                            <geom class="plastic_collision" mesh="ring_pip_col" />
+                            <body name="R_pinky_dip_link" pos="0.006162 0 0.026407">
+                              <site name="R_pinky_tactile_sit" pos="-0.006 0 0.017" quat="0 -0.3826834 0 0.9238795" type="box" size="0.004 0.008 0.012" group="3" />
+                              <inertial pos="-0.00779751 2.51161e-05 0.00744106" quat="0.983766 -0.000439343 0.178945 -0.0135322" mass="0.00919994" diaginertia="6.74102e-07 6.33662e-07 2.43671e-07" />
+                              <joint name="R_pinky_dip_joint" pos="0 0 0" axis="0 1 0" range="0 1.31" class="hand_joint" damping="0.15" />
+                              <geom class="plastic_visual" mesh="ring_dip" />
+                              <geom class="plastic_collision" mesh="finger_tip" />
+                              <body name="R_pinky_tip" pos="-0.01465 0 0.02533">
+                                <geom size="0.001" contype="0" conaffinity="0" group="3" />
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="fr3_link0" body2="fr3_link1" />
+    <exclude body1="R_palm" body2="R_thumb_roll_link" />
+    <exclude body1="R_thumb_roll_link" body2="R_thumb_abad_link" />
+    <exclude body1="R_palm" body2="R_thumb_abad_link" />
+    <exclude body1="R_thumb_abad_link" body2="R_thumb_mcp_link" />
+    <exclude body1="R_thumb_mcp_link" body2="R_thumb_pip_link" />
+    <exclude body1="R_thumb_pip_link" body2="R_thumb_dip_link" />
+    <exclude body1="R_palm" body2="R_index_abad_link" />
+    <exclude body1="R_index_abad_link" body2="R_index_mcp_link" />
+    <exclude body1="R_palm" body2="R_index_mcp_link" />
+    <exclude body1="R_index_mcp_link" body2="R_index_pip_link" />
+    <exclude body1="R_index_pip_link" body2="R_index_dip_link" />
+    <exclude body1="R_palm" body2="R_middle_abad_link" />
+    <exclude body1="R_middle_abad_link" body2="R_middle_mcp_link" />
+    <exclude body1="R_palm" body2="R_middle_mcp_link" />
+    <exclude body1="R_middle_mcp_link" body2="R_middle_pip_link" />
+    <exclude body1="R_middle_pip_link" body2="R_middle_dip_link" />
+    <exclude body1="R_palm" body2="R_ring_mcp_link" />
+    <exclude body1="R_ring_mcp_link" body2="R_ring_pip_link" />
+    <exclude body1="R_ring_pip_link" body2="R_ring_dip_link" />
+    <exclude body1="R_palm" body2="R_pinky_mcp_link" />
+    <exclude body1="R_pinky_mcp_link" body2="R_pinky_pip_link" />
+    <exclude body1="R_pinky_pip_link" body2="R_pinky_dip_link" />
+  </contact>
+  <equality>
+    <joint name="R_thumb_dip_equality" joint1="R_thumb_dip_joint" joint2="R_thumb_pip_joint" polycoef="0 0.6359 -0.3539 -0.3066 -0.124" />
+    <joint name="R_index_dip_equality" joint1="R_index_dip_joint" joint2="R_index_pip_joint" polycoef="0.0  1.063 0.08942 0.1845 -0.2169" />
+    <joint name="R_middle_dip_equality" joint1="R_middle_dip_joint" joint2="R_middle_pip_joint" polycoef="0.0  1.149 -0.2581 0.6033 -0.3371" />
+    <joint name="R_ring_pip_equality" joint1="R_ring_pip_joint" joint2="R_ring_mcp_joint" polycoef="0.0  0.7869 0.3884 -0.4545 0.1578" />
+    <joint name="R_ring_dip_equality" joint1="R_ring_dip_joint" joint2="R_ring_mcp_joint" polycoef="0.0  0.899 0.3138 -0.1728 -0.03666" />
+    <joint name="R_pinky_pip_equality" joint1="R_pinky_pip_joint" joint2="R_pinky_mcp_joint" polycoef="0.0  0.7869 0.3884 -0.4545 0.1578" />
+    <joint name="R_pinky_dip_equality" joint1="R_pinky_dip_joint" joint2="R_pinky_mcp_joint" polycoef="0.0  0.899 0.3138 -0.1728 -0.03666" />
+  </equality>
+  <actuator>
+    <general name="fr3_joint1" class="fr3" joint="fr3_joint1" ctrlrange="-2.9007 2.9007" gainprm="4500" biasprm="0 -4500 -450" />
+    <general name="fr3_joint2" class="fr3" joint="fr3_joint2" ctrlrange="-1.8361 1.8361" gainprm="4500" biasprm="0 -4500 -450" />
+    <general name="fr3_joint3" class="fr3" joint="fr3_joint3" ctrlrange="-2.9007 2.9007" gainprm="3500" biasprm="0 -3500 -350" />
+    <general name="fr3_joint4" class="fr3" joint="fr3_joint4" ctrlrange="-3.077 -0.1169" gainprm="3500" biasprm="0 -3500 -350" />
+    <general name="fr3_joint5" class="fr3" joint="fr3_joint5" ctrlrange="-2.8763 2.8763" gainprm="2000" biasprm="0 -2000 -200" />
+    <general name="fr3_joint6" class="fr3" joint="fr3_joint6" ctrlrange="0.4398 4.6216" gainprm="2000" biasprm="0 -2000 -200" />
+    <general name="fr3_joint7" class="fr3" joint="fr3_joint7" ctrlrange="-3.0508 3.0508" gainprm="2000" biasprm="0 -2000 -200" />
+    <position name="R_thumb_roll_actuator" joint="R_thumb_roll_joint" ctrlrange="0.0 0.73" forcerange="-0.134 0.134" kp="100" />
+    <position name="R_thumb_abad_actuator" joint="R_thumb_abad_joint" ctrlrange="-0.94 0" forcerange="-0.317 0.317" kp="100" />
+    <position name="R_thumb_mcp_actuator" joint="R_thumb_mcp_joint" ctrlrange="-0.85 0" forcerange="-0.8 0.8" kp="100" />
+    <position name="R_thumb_pip_actuator" joint="R_thumb_pip_joint" ctrlrange="-1.29 0" forcerange="-0.92 0.92" kp="100" />
+    <position name="R_index_abad_actuator" joint="R_index_abad_joint" ctrlrange="-0.26 0.26" forcerange="-1.0 1.0" kp="100" />
+    <position name="R_index_mcp_actuator" joint="R_index_mcp_joint" ctrlrange="0 1.33" forcerange="-0.42 0.42" kp="100" />
+    <position name="R_index_pip_actuator" joint="R_index_pip_joint" ctrlrange="0 1.48" forcerange="-0.216 0.216" kp="150" />
+    <position name="R_middle_abad_actuator" joint="R_middle_abad_joint" ctrlrange="-0.26 0.26" forcerange="-1.0 1.0" kp="100" />
+    <position name="R_middle_mcp_actuator" joint="R_middle_mcp_joint" ctrlrange="0 1.33" forcerange="-0.413 0.413" kp="100" />
+    <position name="R_middle_pip_actuator" joint="R_middle_pip_joint" ctrlrange="0 1.71" forcerange="-0.136 0.136" kp="150" />
+    <position name="R_ring_mcp_actuator" joint="R_ring_mcp_joint" ctrlrange="0 1.38" forcerange="-0.444 0.444" kp="150" />
+    <position name="R_pinky_mcp_actuator" joint="R_pinky_mcp_joint" ctrlrange="0 1.38" forcerange="-0.444 0.444" kp="150" />
+  </actuator>
+  <sensor>
+    <actuatorpos name="R_thumb_roll_actuatorpos" actuator="R_thumb_roll_actuator" />
+    <actuatorpos name="R_thumb_abad_actuatorpos" actuator="R_thumb_abad_actuator" />
+    <actuatorpos name="R_thumb_mcp_actuatorpos" actuator="R_thumb_mcp_actuator" />
+    <actuatorpos name="R_thumb_pip_actuatorpos" actuator="R_thumb_pip_actuator" />
+    <actuatorpos name="R_index_abad_actuatorpos" actuator="R_index_abad_actuator" />
+    <actuatorpos name="R_index_mcp_actuatorpos" actuator="R_index_mcp_actuator" />
+    <actuatorpos name="R_index_pip_actuatorpos" actuator="R_index_pip_actuator" />
+    <actuatorpos name="R_middle_abad_actuatorpos" actuator="R_middle_abad_actuator" />
+    <actuatorpos name="R_middle_mcp_actuatorpos" actuator="R_middle_mcp_actuator" />
+    <actuatorpos name="R_middle_pip_actuatorpos" actuator="R_middle_pip_actuator" />
+    <actuatorpos name="R_ring_mcp_actuatorpos" actuator="R_ring_mcp_actuator" />
+    <actuatorpos name="R_pinky_mcp_actuatorpos" actuator="R_pinky_mcp_actuator" />
+    <touch name="R_thumb_tactile" site="R_thumb_tactile_sit" />
+    <touch name="R_index_tactile" site="R_index_tactile_sit" />
+    <touch name="R_middle_tactile" site="R_middle_tactile_sit" />
+    <touch name="R_ring_tactile" site="R_ring_tactile_sit" />
+    <touch name="R_pinky_tactile" site="R_pinky_tactile_sit" />
+  </sensor>
+  <keyframe>
+    <!--Home arm pose, with the hand open and its position references set to zero.-->
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 -0.7853 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 -1.57079 0 1.57079 -0.7853 0 0 0 0 0 0 0 0 0 0 0 0" />
+  </keyframe>
+</mujoco>
